@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>新形态数字教学：Python实验七 · 函数（智能交通出行规划助手）</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700&display=swap" rel="stylesheet">
+    <!-- CodeMirror -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/6.65.7/codemirror.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/6.65.7/theme/material-darker.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/6.65.7/codemirror.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/6.65.7/mode/python/python.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/6.65.7/addon/edit/closebrackets.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/6.65.7/addon/hint/show-hint.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/6.65.7/addon/hint/python-hint.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/6.65.7/addon/hint/show-hint.min.css">
+    <!-- Pyodide -->
+    <script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background: linear-gradient(145deg, #f0f4fa 0%, #e9eef5 100%);
+            font-family: 'Inter', sans-serif;
+            padding: 30px 40px 60px;
+            color: #1e2a3e;
+        }
+        .dashboard { max-width: 1600px; margin: 0 auto; }
+        .title-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            margin-bottom: 30px;
+            gap: 20px;
+        }
+        .title-bar h1 { font-size: 1.8rem; background: linear-gradient(135deg, #0b4c6e, #2092c2); background-clip: text; -webkit-background-clip: text; color: transparent; }
+        .report-actions {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            background: rgba(255,255,245,0.8);
+            backdrop-filter: blur(4px);
+            padding: 8px 20px;
+            border-radius: 60px;
+        }
+        .format-select, .exp-num-input { padding: 8px 14px; border-radius: 40px; border: 1px solid #bfd9f0; background: white; }
+        .exp-num-input { width: 70px; text-align: center; }
+        .btn-submit { background: linear-gradient(135deg, #1a5f7a, #0e4a63); border: none; padding: 8px 24px; border-radius: 40px; color: white; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; transition: 0.2s; }
+        .btn-submit:hover { transform: translateY(-2px); background: #227a9c; }
+        .two-columns { display: flex; gap: 32px; flex-wrap: wrap; margin-top: 20px; }
+        .left-lab { flex: 1.5; min-width: 420px; }
+        .right-digital { flex: 1; min-width: 300px; display: flex; flex-direction: column; gap: 28px; }
+        .card {
+            background: rgba(255,255,255,0.85);
+            backdrop-filter: blur(2px);
+            border-radius: 32px;
+            box-shadow: 0 20px 35px -12px rgba(0,0,0,0.1);
+            padding: 24px 28px;
+            border: 1px solid rgba(255,255,255,0.6);
+        }
+        .card h2 { font-size: 1.5rem; font-weight: 600; background: linear-gradient(135deg, #1e4663, #0f2e46); background-clip: text; -webkit-background-clip: text; color: transparent; margin-bottom: 16px; border-left: 5px solid #2c9cd4; padding-left: 16px; }
+        .exp-text, .req-text { background: #f8fafd; padding: 16px 20px; border-radius: 24px; margin-bottom: 20px; border: 1px solid #e2edf7; line-height: 1.5; }
+        .input-group { margin-bottom: 20px; }
+        .input-group label { font-weight: 600; display: block; margin-bottom: 6px; color: #1f6392; }
+        .input-group input { width: 100%; padding: 12px 16px; border-radius: 28px; border: 1.5px solid #cfdfed; background: white; }
+        .cm-editor { border-radius: 28px; overflow: hidden; border: 1.5px solid #cfdfed; font-size: 14px; }
+        .run-area {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            margin-top: 16px;
+            flex-wrap: wrap;
+        }
+        .interpreter-select {
+            padding: 6px 12px;
+            border-radius: 40px;
+            border: 1px solid #bfd9f0;
+            background: white;
+            font-weight: 500;
+        }
+        .run-btn {
+            background: #2c9cd4;
+            border: none;
+            padding: 8px 20px;
+            border-radius: 40px;
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.9rem;
+        }
+        .score-btn { background: #3a7b4b; }
+        .score-area { background: #1e2a36; color: #ffd966; padding: 6px 14px; border-radius: 28px; font-weight: bold; margin-left: 5px; }
+        .console-output {
+            background: #1e2a36;
+            color: #c3e88d;
+            padding: 12px 16px;
+            border-radius: 24px;
+            font-family: monospace;
+            margin-top: 15px;
+            font-size: 0.85rem;
+            white-space: pre-wrap;
+            max-height: 250px;
+            overflow-y: auto;
+        }
+        .collapsible {
+            background-color: #eef2f7;
+            border-radius: 28px;
+            padding: 12px 20px;
+            cursor: pointer;
+            font-weight: 600;
+            margin: 10px 0;
+            transition: 0.2s;
+        }
+        .collapsible:hover { background-color: #e2eaf1; }
+        .answer-content { display: none; margin-top: 16px; }
+        .answer-content.show { display: block; }
+        .sim-row { display: flex; gap: 15px; flex-wrap: wrap; margin-bottom: 12px; align-items: center; }
+        .sim-row label { width: 100px; font-weight: 500; }
+        .sim-output { background: #1e2a36; color: #c3e88d; padding: 12px; border-radius: 20px; margin-top: 12px; }
+        .digital-human { background: linear-gradient(125deg, #ffffff, #f2f9ff); text-align: center; }
+        .avatar-icon { font-size: 5rem; color: #2c9cd4; animation: gentleFloat 3s ease-in-out infinite; }
+        @keyframes gentleFloat { 0% { transform: translateY(0px); } 50% { transform: translateY(-6px); } 100% { transform: translateY(0px); } }
+        .digital-name { font-size: 1.5rem; font-weight: 700; margin: 12px 0; background: linear-gradient(135deg, #135b7c, #2b95c4); background-clip: text; -webkit-background-clip: text; color: transparent; }
+        .speech-bubble { background: #eef3fc; border-radius: 26px; padding: 12px; margin: 16px 0; font-style: italic; }
+        .human-input-area { display: flex; gap: 10px; }
+        .human-input-area input { flex: 1; padding: 10px; border-radius: 40px; border: 1px solid #bdd8ec; background: white; }
+        .human-input-area button { background: #1e6f96; width: 44px; border-radius: 44px; color: white; cursor: pointer; }
+        .chat-window { background: white; border-radius: 36px; display: flex; flex-direction: column; height: 460px; overflow: hidden; }
+        .chat-header { background: linear-gradient(90deg, #1b5e7e, #2580aa); padding: 14px; color: white; font-weight: 700; }
+        .chat-messages { flex: 1; padding: 16px; overflow-y: auto; background: #f7fafd; display: flex; flex-direction: column; gap: 10px; }
+        .message { max-width: 85%; padding: 8px 14px; border-radius: 20px; font-size: 0.85rem; white-space: pre-wrap; }
+        .user-msg { align-self: flex-end; background: #d9effb; }
+        .ai-msg { align-self: flex-start; background: white; border: 1px solid #cde0ed; }
+        .chat-input-area { display: flex; padding: 12px; gap: 10px; border-top: 1px solid #e2edf5; }
+        .chat-input-area input { flex: 1; padding: 10px; border-radius: 40px; border: 1px solid #bdd8ec; }
+        .chat-input-area button { background: #1e6f96; width: 42px; border-radius: 42px; color: white; cursor: pointer; }
+        .footer-note { text-align: center; margin-top: 30px; font-size: 0.75rem; color: #5d7f9a; }
+        .status-indicator { font-size: 0.8rem; color: #2c9cd4; margin-left: 10px; }
+        @media (max-width: 1000px) { body { padding: 20px; } .title-bar { flex-direction: column; align-items: stretch; } .report-actions { justify-content: center; } }
+    </style>
+</head>
+<body>
+<div class="dashboard">
+    <div class="title-bar">
+        <h1><i class="fas fa-code-branch"></i> 计算机技术基础 Python · 实验七 函数（智能交通出行规划助手）</h1>
+        <div class="report-actions">
+            <span>实验序号</span>
+            <input type="number" id="expNumber" class="exp-num-input" value="7" min="1">
+            <select id="reportFormat" class="format-select">
+                <option value="doc">📄 Word (.doc)</option>
+                <option value="txt">📝 纯文本 (.txt)</option>
+                <option value="pdf">🖨️ PDF (打印保存)</option>
+            </select>
+            <button class="btn-submit" id="submitReportBtn"><i class="fas fa-save"></i> 保存报告</button>
+        </div>
+    </div>
+
+    <div class="two-columns">
+        <div class="left-lab">
+            <div class="card">
+                <h2><i class="fas fa-bullseye"></i> 实验目的</h2>
+                <div class="exp-text">
+                    <i class="fas fa-check-circle" style="color:#2c9cd4; margin-right: 8px;"></i> 1. 掌握函数的定义与调用，理解参数传递机制（位置参数、默认参数、关键字参数）。<br>
+                    <i class="fas fa-check-circle" style="color:#2c9cd4; margin-right: 8px;"></i> 2. 掌握函数的返回值及 return 语句的使用。<br>
+                    <i class="fas fa-check-circle" style="color:#2c9cd4; margin-right: 8px;"></i> 3. 理解变量作用域（局部变量与全局变量）。<br>
+                    <i class="fas fa-check-circle" style="color:#2c9cd4; margin-right: 8px;"></i> 4. 综合运用函数解决交通出行规划中的实际问题。
+                </div>
+                <h2><i class="fas fa-car"></i> 实验要求 · 智能交通出行规划助手</h2>
+                <div class="req-text">
+                    <p>🚦 <strong>交通场景设计：</strong>编写Python程序，实现一个智能出行规划助手。程序需包含以下函数：</p>
+                    <ul style="margin-left: 24px; margin-top: 10px; margin-bottom: 10px;">
+                        <li><strong>calculate_time(distance, speed)</strong>：计算行驶时间（小时），返回时间；</li>
+                        <li><strong>calculate_fuel(distance, fuel_rate)</strong>：计算油耗（升），返回油耗量；</li>
+                        <li><strong>recommend_transport(distance, urgency)</strong>：根据距离和紧急程度推荐交通工具（如步行、公交、出租车、高铁）；</li>
+                        <li><strong>generate_trip_plan(origin, destination, distance, speed, fuel_rate, urgency)</strong>：综合调用以上函数，生成完整出行计划（包含时间、油耗、交通工具建议及预计到达时刻）。</li>
+                    </ul>
+                    <p>📌 具体要求：<br>
+                    - 函数需包含适当的参数默认值（如默认速度60km/h，默认油耗率8L/100km）；<br>
+                    - 使用 `def` 定义函数，至少包含一个带默认参数的函数；<br>
+                    - 主程序通过调用函数完成用户交互；<br>
+                    - 鼓励添加异常处理（如输入非正数时提示）。</p>
+                </div>
+                <div class="input-group"><label>学号</label><input type="text" id="studentId" placeholder="202411001" value="202411001"></div>
+                <div class="input-group"><label>姓名</label><input type="text" id="studentName" placeholder="张明远" value="张明远"></div>
+                <div class="input-group">
+                    <label>✍️ Python 代码编辑器 (智能提示 + 语法高亮)</label>
+                    <textarea id="codeEditor" style="display: none;"></textarea>
+                    <div id="editorContainer"></div>
+                    <div class="run-area">
+                        <select id="interpreterSelect" class="interpreter-select">
+                            <option value="pyodide">🐍 Pyodide (浏览器内 Python 3.11)</option>
+                        </select>
+                        <button id="runOnlyBtn" class="run-btn"><i class="fas fa-play"></i> 运行代码 (支持input)</button>
+                        <button id="scoreOnlyBtn" class="run-btn score-btn"><i class="fas fa-star"></i> 评分</button>
+                        <span id="scoreDisplay" class="score-area">评分: --</span>
+                        <span id="pyodideStatus" class="status-indicator">⚙️ 加载解释器中...</span>
+                    </div>
+                    <div id="runOutput" class="console-output">等待操作...</div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div id="answerHeader" class="collapsible"><i class="fas fa-lightbulb"></i> 📘 实验参考答案 & 模拟器 (点击展开)</div>
+                <div id="answerContent" class="answer-content">
+                    <div class="input-group">
+                        <label><i class="fas fa-code"></i> 参考代码 (符合实验要求)</label>
+                        <textarea id="refCode" rows="12" class="code-area" readonly style="background:#2d3e4e; width:100%; border-radius:24px; padding:12px; color:white;"></textarea>
+                        <button id="copyRefBtn" class="run-btn" style="background:#3a7b4b; margin-top:8px;"><i class="fas fa-copy"></i> 一键复制参考答案</button>
+                    </div>
+                    <hr style="margin:16px 0">
+                    <div><strong>🚀 快速模拟器</strong> (输入出行参数，演示函数调用)</div>
+                    <div class="sim-row"><label>起点：</label><input type="text" id="simOrigin" value="家" style="width:100px;"></div>
+                    <div class="sim-row"><label>终点：</label><input type="text" id="simDest" value="火车站" style="width:100px;"></div>
+                    <div class="sim-row"><label>距离(km)：</label><input type="number" id="simDistance" value="120" step="10"></div>
+                    <div class="sim-row"><label>速度(km/h)：</label><input type="number" id="simSpeed" value="60" step="5"></div>
+                    <div class="sim-row"><label>油耗率(L/100km)：</label><input type="number" id="simRate" value="8" step="0.5"></div>
+                    <div class="sim-row"><label>紧急程度：</label><select id="simUrgency"><option value="low">低</option><option value="medium">中</option><option value="high">高</option></select></div>
+                    <button id="simTestBtn" class="run-btn" style="background:#2c9cd4;"><i class="fas fa-vial"></i> 生成出行计划</button>
+                    <div id="simOutput" class="sim-output">点击模拟，显示完整出行计划</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="right-digital">
+            <div class="card digital-human">
+                <div class="avatar-icon"><i class="fas fa-robot"></i></div>
+                <div class="digital-name">🤖 智能助教 · 交小通</div>
+                <div id="digitalSpeechMsg" class="speech-bubble">“ 同学好！实验七学习函数，交通出行规划案例，有疑问随时问我~ ”</div>
+                <div class="human-input-area">
+                    <input type="text" id="humanInput" placeholder="输入问题... 或点击🎤语音提问">
+                    <button id="humanSendBtn"><i class="fas fa-paper-plane"></i></button>
+                    <button id="humanVoiceBtn" class="mic-small"><i class="fas fa-microphone"></i></button>
+                </div>
+                <button id="greetBtn" style="background:none; border:1px solid #b8d4ec; border-radius:40px; padding:6px 14px; margin-top:16px;"><i class="fas fa-hand-peace"></i> 打个招呼</button>
+            </div>
+            <div class="chat-window">
+                <div class="chat-header"><i class="fas fa-brain"></i> 大模型教学助手 <span style="font-size:0.7rem;">语音/文本</span></div>
+                <div class="chat-messages" id="chatMessages">
+                    <div class="message ai-msg">✨ 你好！我是Python函数专家，可以帮你解答函数定义、参数传递、作用域等问题。</div>
+                </div>
+                <div class="chat-input-area">
+                    <input type="text" id="chatInput" placeholder="输入Python函数相关问题...">
+                    <button id="sendChatBtn"><i class="fas fa-paper-plane"></i></button>
+                    <button id="chatVoiceBtn"><i class="fas fa-microphone"></i></button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="footer-note">
+        💡 点击【运行代码】完整执行程序，支持 input 弹窗；【评分】测试核心函数功能。首次加载解释器需几秒钟。
+    </div>
+</div>
+
+<script type="text/javascript">
+    // ========== 1. 初始化 CodeMirror 编辑器 ==========
+    let editor = null;
+    function initEditor() {
+        const initialCode = `# 智能交通出行规划助手 - 函数练习
+def calculate_time(distance, speed=60):
+    """计算行驶时间（小时）"""
+    if distance <= 0 or speed <= 0:
+        return None
+    return distance / speed
+
+def calculate_fuel(distance, fuel_rate=8):
+    """计算油耗（升），fuel_rate单位：L/100km"""
+    if distance <= 0 or fuel_rate <= 0:
+        return None
+    return distance * (fuel_rate / 100)
+
+def recommend_transport(distance, urgency="medium"):
+    """根据距离和紧急程度推荐交通工具"""
+    if urgency == "high":
+        if distance > 100:
+            return "高铁/飞机"
+        else:
+            return "出租车/网约车"
+    elif urgency == "medium":
+        if distance > 50:
+            return "地铁/公交"
+        else:
+            return "出租车"
+    else:  # low
+        if distance > 10:
+            return "公交"
+        else:
+            return "步行/共享单车"
+
+def generate_trip_plan(origin, destination, distance, speed=60, fuel_rate=8, urgency="medium"):
+    """生成完整出行计划"""
+    time_h = calculate_time(distance, speed)
+    if time_h is None:
+        return "输入参数无效"
+    fuel = calculate_fuel(distance, fuel_rate)
+    transport = recommend_transport(distance, urgency)
+    # 假设当前时间为8:00
+    hours = int(time_h)
+    minutes = int((time_h - hours) * 60)
+    arrive_h = (8 + hours) % 24
+    arrive_m = minutes
+    plan = f"从{origin}到{destination}，距离{distance}公里\n"
+    plan += f"预计行驶时间: {hours}小时{minutes}分钟\n"
+    plan += f"预计油耗: {fuel:.1f}升\n"
+    plan += f"推荐交通工具: {transport}\n"
+    plan += f"到达时间: {arrive_h:02d}:{arrive_m:02d}"
+    return plan
+
+if __name__ == "__main__":
+    try:
+        o = input("请输入起点: ")
+        d = input("请输入终点: ")
+        dist = float(input("距离(公里): "))
+        sp = float(input("平均速度(km/h)[默认60]: ") or 60)
+        fr = float(input("油耗率(L/100km)[默认8]: ") or 8)
+        urg = input("紧急程度(low/medium/high)[默认medium]: ") or "medium"
+        print(generate_trip_plan(o, d, dist, sp, fr, urg))
+    except ValueError:
+        print("请输入有效的数字！")`;
+        editor = CodeMirror(document.getElementById('editorContainer'), {
+            value: initialCode,
+            mode: "python",
+            theme: "material-darker",
+            lineNumbers: true,
+            indentUnit: 4,
+            autoCloseBrackets: true,
+            extraKeys: {"Ctrl-Space": "autocomplete"},
+            hintOptions: { completeSingle: false }
+        });
+        editor.setSize("100%", 350);
+    }
+    initEditor();
+
+    // ========== 2. Pyodide 加载 ==========
+    let pyodideReady = false;
+    let pyodide = null;
+    const statusSpan = document.getElementById('pyodideStatus');
+    async function loadPyodideRuntime() {
+        if (!pyodideReady) {
+            statusSpan.innerHTML = "📥 加载 Python 运行时 (约7MB) 请稍候...";
+            try {
+                pyodide = await loadPyodide({ indexURL: "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/" });
+                pyodideReady = true;
+                statusSpan.innerHTML = "✅ 解释器就绪";
+                await pyodide.runPythonAsync(`import sys, builtins`);
+            } catch (err) {
+                statusSpan.innerHTML = "❌ 加载失败";
+                console.error(err);
+                alert("加载Python解释器失败，请刷新重试。");
+                return false;
+            }
+        }
+        return true;
+    }
+    loadPyodideRuntime();
+
+    // ========== 3. 评分测试用例 ==========
+    const testCases = [
+        { func: "calculate_time", args: [120, 60], expected: 2.0 },
+        { func: "calculate_fuel", args: [100, 8], expected: 8.0 },
+        { func: "recommend_transport", args: [120, "high"], expected_contains: "高铁" },
+        { func: "generate_trip_plan", args: ["A","B",50,60,8,"medium"], expected_contains: ["50","推荐"] }
+    ];
+    let latestScore = 0;
+    let latestDetails = "";
+
+    function stripMainBlock(code) {
+        const lines = code.split('\n');
+        let inMain = false;
+        let mainIndent = -1;
+        const filtered = [];
+        for (let line of lines) {
+            if (!inMain && line.match(/^\s*if\s+__name__\s*==\s*["']__main__["']\s*:/)) {
+                inMain = true;
+                mainIndent = line.search(/\S/);
+                continue;
+            }
+            if (inMain) {
+                const currentIndent = line.search(/\S/);
+                if (currentIndent === -1 || currentIndent <= mainIndent) inMain = false;
+                else continue;
+            }
+            if (!inMain) filtered.push(line);
+        }
+        return filtered.join('\n');
+    }
+
+    async function evaluateOnly() {
+        if (!pyodideReady) { alert("解释器未就绪"); return false; }
+        const code = editor.getValue();
+        if (!code.trim()) { alert("请输入代码"); return false; }
+        const outputDiv = document.getElementById('runOutput');
+        outputDiv.innerHTML += "\n📊 正在进行自动评分...\n";
+        try {
+            const cleanCode = stripMainBlock(code);
+            await pyodide.runPythonAsync(cleanCode);
+            let correct = 0;
+            let errors = [];
+            
+            // 测试 calculate_time
+            const timeFunc = pyodide.globals.get('calculate_time');
+            if (timeFunc) {
+                let res = timeFunc(120, 60);
+                if (Math.abs(res - 2.0) < 0.01) correct++;
+                else errors.push("calculate_time 计算结果不正确");
+            } else errors.push("未检测到 calculate_time 函数");
+            
+            // 测试 calculate_fuel
+            const fuelFunc = pyodide.globals.get('calculate_fuel');
+            if (fuelFunc) {
+                let res = fuelFunc(100, 8);
+                if (Math.abs(res - 8.0) < 0.01) correct++;
+                else errors.push("calculate_fuel 计算结果不正确");
+            } else errors.push("未检测到 calculate_fuel 函数");
+            
+            // 测试 recommend_transport
+            const recFunc = pyodide.globals.get('recommend_transport');
+            if (recFunc) {
+                let res = recFunc(120, "high");
+                if (res && (res.includes("高铁") || res.includes("飞机"))) correct++;
+                else errors.push("recommend_transport 推荐结果不正确");
+            } else errors.push("未检测到 recommend_transport 函数");
+            
+            // 测试 generate_trip_plan
+            const planFunc = pyodide.globals.get('generate_trip_plan');
+            if (planFunc) {
+                let res = planFunc("A","B",50,60,8,"medium");
+                if (res && res.includes("50") && res.includes("推荐")) correct++;
+                else errors.push("generate_trip_plan 输出格式不正确");
+            } else errors.push("未检测到 generate_trip_plan 函数");
+            
+            let totalTests = 4;
+            let score = Math.round((correct / totalTests) * 100);
+            latestScore = score;
+            let detailHtml = `✅ 通过 ${correct}/${totalTests} 个测试用例 (得分: ${score})<br>`;
+            for (let err of errors.slice(0,5)) detailHtml += `❌ ${err}<br>`;
+            latestDetails = detailHtml;
+            document.getElementById('scoreDisplay').innerHTML = `评分: ${score}分`;
+            outputDiv.innerHTML += detailHtml;
+            outputDiv.scrollTop = outputDiv.scrollHeight;
+            return true;
+        } catch(e) {
+            outputDiv.innerHTML += `❌ 评分错误: ${e}\n`;
+            return false;
+        }
+    }
+
+    // 完整运行
+    async function runOnly() {
+        if (!pyodideReady) { alert("解释器未就绪"); return; }
+        const code = editor.getValue();
+        if (!code.trim()) { alert("请输入代码"); return; }
+        const outputDiv = document.getElementById('runOutput');
+        outputDiv.innerHTML = "🏃 正在运行完整程序（支持 input 弹窗）...\n";
+        let output = "", error = "";
+        const inputPrompt = (msg) => prompt(msg) || "";
+        try {
+            await pyodide.runPythonAsync(`
+import builtins
+original_input = builtins.input
+def custom_input(prompt=''):
+    return __input_hook(prompt)
+builtins.input = custom_input
+`);
+            pyodide.globals.set("__input_hook", inputPrompt);
+            pyodide.runPython(`
+import sys
+from io import StringIO
+sys.stdout = StringIO()
+sys.stderr = StringIO()
+`);
+            await pyodide.runPythonAsync(code);
+            const stdout = pyodide.runPython("sys.stdout.getvalue()");
+            const stderr = pyodide.runPython("sys.stderr.getvalue()");
+            output = stdout + (stderr ? "\n[stderr]\n" + stderr : "");
+            if (!output.trim()) output = "✅ 程序执行完毕，无输出内容。";
+        } catch (err) {
+            error = err.toString();
+        } finally {
+            pyodide.runPython(`
+sys.stdout = sys.__stdout__
+sys.stderr = sys.__stderr__
+builtins.input = original_input
+`);
+        }
+        if (error) outputDiv.innerHTML += `❌ 运行错误:\n${error}\n`;
+        else outputDiv.innerHTML += `📟 运行输出:\n${output}\n`;
+        outputDiv.scrollTop = outputDiv.scrollHeight;
+    }
+
+    document.getElementById('runOnlyBtn').addEventListener('click', runOnly);
+    document.getElementById('scoreOnlyBtn').addEventListener('click', evaluateOnly);
+
+    // ========== 4. 参考答案与本地模拟器 ==========
+    const REF_CODE = `# 智能交通出行规划助手 - 函数练习 (满分实现)
+def calculate_time(distance, speed=60):
+    if distance <= 0 or speed <= 0:
+        return None
+    return distance / speed
+
+def calculate_fuel(distance, fuel_rate=8):
+    if distance <= 0 or fuel_rate <= 0:
+        return None
+    return distance * (fuel_rate / 100)
+
+def recommend_transport(distance, urgency="medium"):
+    if urgency == "high":
+        return "高铁/飞机" if distance > 100 else "出租车/网约车"
+    elif urgency == "medium":
+        return "地铁/公交" if distance > 50 else "出租车"
+    else:
+        return "公交" if distance > 10 else "步行/共享单车"
+
+def generate_trip_plan(origin, destination, distance, speed=60, fuel_rate=8, urgency="medium"):
+    time_h = calculate_time(distance, speed)
+    if time_h is None:
+        return "输入参数无效"
+    fuel = calculate_fuel(distance, fuel_rate)
+    transport = recommend_transport(distance, urgency)
+    hours = int(time_h)
+    minutes = int((time_h - hours) * 60)
+    arrive_h = (8 + hours) % 24
+    arrive_m = minutes
+    return f"从{origin}到{destination}，距离{distance}公里\\n预计行驶时间: {hours}小时{minutes}分钟\\n预计油耗: {fuel:.1f}升\\n推荐交通工具: {transport}\\n到达时间: {arrive_h:02d}:{arrive_m:02d}"
+
+if __name__ == "__main__":
+    try:
+        o = input("起点: ")
+        d = input("终点: ")
+        dist = float(input("距离(km): "))
+        sp = float(input("速度(km/h)[默认60]: ") or 60)
+        fr = float(input("油耗率(L/100km)[默认8]: ") or 8)
+        urg = input("紧急程度(low/medium/high): ") or "medium"
+        print(generate_trip_plan(o, d, dist, sp, fr, urg))
+    except ValueError:
+        print("输入无效")`;
+    document.getElementById('refCode').value = REF_CODE;
+    document.getElementById('copyRefBtn').addEventListener('click', () => {
+        navigator.clipboard.writeText(REF_CODE).then(() => alert("✅ 参考代码已复制。"));
+    });
+
+    // 本地模拟器
+    function localSimulate(origin, dest, dist, speed, rate, urgency) {
+        if (dist <= 0 || speed <= 0 || rate <= 0) return "输入参数无效";
+        const time = dist / speed;
+        const fuel = dist * (rate / 100);
+        let transport = "";
+        if (urgency === "high") transport = dist > 100 ? "高铁/飞机" : "出租车/网约车";
+        else if (urgency === "medium") transport = dist > 50 ? "地铁/公交" : "出租车";
+        else transport = dist > 10 ? "公交" : "步行/共享单车";
+        const hours = Math.floor(time);
+        const minutes = Math.round((time - hours) * 60);
+        const arriveH = (8 + hours) % 24;
+        const arriveM = minutes;
+        return `从${origin}到${dest}，距离${dist}公里\n预计行驶时间: ${hours}小时${minutes}分钟\n预计油耗: ${fuel.toFixed(1)}升\n推荐交通工具: ${transport}\n到达时间: ${arriveH.toString().padStart(2,'0')}:${arriveM.toString().padStart(2,'0')}`;
+    }
+    document.getElementById('simTestBtn').addEventListener('click', () => {
+        const origin = document.getElementById('simOrigin').value || "起点";
+        const dest = document.getElementById('simDest').value || "终点";
+        const dist = parseFloat(document.getElementById('simDistance').value);
+        const speed = parseFloat(document.getElementById('simSpeed').value);
+        const rate = parseFloat(document.getElementById('simRate').value);
+        const urgency = document.getElementById('simUrgency').value;
+        const result = localSimulate(origin, dest, dist, speed, rate, urgency);
+        document.getElementById('simOutput').innerHTML = `<i class="fas fa-lightbulb"></i> <pre style="white-space:pre-wrap; margin:0;">${result}</pre>`;
+    });
+
+    // 折叠面板
+    const answerHeader = document.getElementById('answerHeader');
+    const answerContent = document.getElementById('answerContent');
+    answerHeader.addEventListener('click', () => {
+        answerContent.classList.toggle('show');
+        answerHeader.style.backgroundColor = answerContent.classList.contains('show') ? "#e2eaf1" : "#eef2f7";
+    });
+
+    // ========== 大模型智能助手 ==========
+    function getExpertResponse(question) {
+        const q = question.toLowerCase();
+        if (q.includes("函数定义") || q.includes("def")) {
+            return "📌 函数定义语法：`def 函数名(参数):` 后跟缩进的代码块。使用 `return` 返回值。例如：`def add(a,b): return a+b`";
+        }
+        if (q.includes("参数") || q.includes("默认参数") || q.includes("关键字参数")) {
+            return "🔧 参数类型：位置参数（按顺序）、默认参数（`def f(a,b=1)`）、关键字参数（`f(b=2,a=1)`）、可变参数（`*args`, `**kwargs`）。";
+        }
+        if (q.includes("返回值") || q.includes("return")) {
+            return "📤 `return` 结束函数并返回值。没有 `return` 时返回 `None`。可以返回多个值（元组）。";
+        }
+        if (q.includes("作用域") || q.includes("局部") || q.includes("全局")) {
+            return "🌐 函数内定义的变量是局部变量；全局变量需用 `global` 声明才能修改。避免冲突，尽量使用参数传递。";
+        }
+        if (q.includes("交通") || q.includes("出行") || q.includes("实验七")) {
+            return "🚗 实验七要求：编写多个函数实现时间计算、油耗计算、交通工具推荐、出行计划生成。注意参数默认值的设计。";
+        }
+        return "🤖 我是函数专家，可以帮你解决函数定义、参数传递、返回值、作用域等问题。请具体描述。";
+    }
+
+    function addToChat(text, isUser) {
+        const chatDiv = document.getElementById('chatMessages');
+        const msgDiv = document.createElement('div');
+        msgDiv.className = `message ${isUser ? 'user-msg' : 'ai-msg'}`;
+        msgDiv.innerHTML = isUser ? `<i class="fas fa-user"></i> ${escapeHtml(text)}` : `<i class="fas fa-robot"></i> ${escapeHtml(text)}`;
+        chatDiv.appendChild(msgDiv);
+        chatDiv.scrollTop = chatDiv.scrollHeight;
+    }
+    function sendChatMessage(text) {
+        if (!text.trim()) return;
+        addToChat(text, true);
+        setTimeout(() => addToChat(getExpertResponse(text), false), 200);
+    }
+    const chatInput = document.getElementById('chatInput');
+    const sendChat = document.getElementById('sendChatBtn');
+    sendChat.addEventListener('click', () => { if(chatInput.value.trim()) sendChatMessage(chatInput.value); chatInput.value=''; });
+    chatInput.addEventListener('keypress', e => { if(e.key === 'Enter') sendChat.click(); });
+
+    // 语音
+    let chatRecog = null;
+    const chatVoiceBtn = document.getElementById('chatVoiceBtn');
+    if ('webkitSpeechRecognition' in window) {
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        chatRecog = new SpeechRecognition();
+        chatRecog.lang = 'zh-CN';
+        chatRecog.continuous = false;
+        let listeningChat = false;
+        chatVoiceBtn.addEventListener('click', () => {
+            if (listeningChat) return;
+            chatRecog.start();
+            chatVoiceBtn.style.background = "#e67e22";
+            listeningChat = true;
+        });
+        chatRecog.onresult = (e) => {
+            const text = e.results[0][0].transcript;
+            sendChatMessage(text);
+            chatInput.value = '';
+            chatVoiceBtn.style.background = "";
+            listeningChat = false;
+        };
+        chatRecog.onerror = () => { chatVoiceBtn.style.background = ""; listeningChat = false; alert("语音失败"); };
+        chatRecog.onend = () => { if(listeningChat) { chatVoiceBtn.style.background = ""; listeningChat = false; } };
+    } else { chatVoiceBtn.disabled = true; }
+
+    // 数字人独立对话
+    const digitalMsgDiv = document.getElementById('digitalSpeechMsg');
+    const humanInput = document.getElementById('humanInput');
+    const humanSend = document.getElementById('humanSendBtn');
+    function digitalReply(question) {
+        const ans = getExpertResponse(question);
+        digitalMsgDiv.innerHTML = `“ ${ans} ”`;
+        addToChat(`【数字人交小通提问】${question}`, true);
+        addToChat(ans, false);
+        setTimeout(() => {
+            if (digitalMsgDiv.innerHTML !== "“ 同学好！实验七学习函数，交通出行规划案例，有疑问随时问我~ ”")
+                digitalMsgDiv.innerHTML = "“ 同学好！实验七学习函数，交通出行规划案例，有疑问随时问我~ ”";
+        }, 8000);
+    }
+    humanSend.addEventListener('click', () => {
+        const q = humanInput.value.trim();
+        if (!q) return;
+        digitalReply(q);
+        humanInput.value = '';
+    });
+    let humanRecognition = null;
+    const humanVoiceBtn = document.getElementById('humanVoiceBtn');
+    if ('webkitSpeechRecognition' in window) {
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        humanRecognition = new SpeechRecognition();
+        humanRecognition.lang = 'zh-CN';
+        let listening = false;
+        humanVoiceBtn.addEventListener('click', () => {
+            if (listening) return;
+            humanRecognition.start();
+            humanVoiceBtn.style.background = "#e67e22";
+            listening = true;
+        });
+        humanRecognition.onresult = (e) => {
+            const text = e.results[0][0].transcript;
+            digitalReply(text);
+            humanInput.value = '';
+            humanVoiceBtn.style.background = "";
+            listening = false;
+        };
+        humanRecognition.onerror = () => { humanVoiceBtn.style.background = ""; listening = false; alert("语音失败"); };
+        humanRecognition.onend = () => { if(listening) { humanVoiceBtn.style.background = ""; listening = false; } };
+    } else { humanVoiceBtn.disabled = true; }
+
+    document.getElementById('greetBtn').addEventListener('click', () => {
+        const greetings = ["🚗 试试不同的距离和紧急程度，看看交通工具推荐的变化","📌 函数默认参数可以简化调用，如 speed=60","📊 评分功能会测试四个核心函数的正确性"];
+        const randomIdx = Math.floor(Math.random() * greetings.length);
+        digitalMsgDiv.innerHTML = `“ ${greetings[randomIdx]} ”`;
+        setTimeout(() => digitalMsgDiv.innerHTML = "“ 同学好！实验七学习函数，交通出行规划案例，有疑问随时问我~ ”", 5000);
+    });
+
+    // 报告保存
+    function getFullReportContent() {
+        const sid = document.getElementById('studentId').value.trim() || "未填学号";
+        const sname = document.getElementById('studentName').value.trim() || "未填姓名";
+        const code = editor.getValue();
+        const now = new Date();
+        const dateStr = now.toLocaleString();
+        const scoreText = (latestScore !== undefined) ? `评分：${latestScore}分 (满分100)\n${latestDetails.replace(/<br>/g, '\n')}` : "未运行评分，请先评分。";
+        const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Python实验七报告_${sid}_${sname}</title><style>body{font-family:Calibri;margin:2cm;}pre{background:#eee;padding:12px;}</style></head><body><h1>计算机技术基础 Python 实验七报告</h1><p>学号：${escapeHtml(sid)}</p><p>姓名：${escapeHtml(sname)}</p><p>提交时间：${dateStr}</p><h2>实验代码</h2><pre>${escapeHtml(code)}</pre><h2>自动评分结果</h2><pre>${escapeHtml(scoreText)}</pre><p>实验小结：掌握函数定义、参数传递与综合应用，能够解决交通出行规划问题。</p></body></html>`;
+        const text = `Python实验七报告\n学号：${sid}\n姓名：${sname}\n时间：${dateStr}\n\n=====代码=====\n${code}\n\n=====评分=====\n${scoreText}\n\n小结：熟练运用函数编程。`;
+        return { html, text };
+    }
+    document.getElementById('submitReportBtn').addEventListener('click', () => {
+        const format = document.getElementById('reportFormat').value;
+        let expNum = document.getElementById('expNumber').value;
+        expNum = expNum ? parseInt(expNum) : 7;
+        const sid = document.getElementById('studentId').value.trim();
+        const sname = document.getElementById('studentName').value.trim();
+        if (!sid || !sname) { alert("请填写学号和姓名"); return; }
+        const baseName = `${sid}${sname}${expNum}`;
+        const { html, text } = getFullReportContent();
+        if (format === 'pdf') {
+            const win = window.open();
+            win.document.write(html);
+            win.document.close();
+            win.print();
+            setTimeout(() => alert("请在打印窗口选择「另存为PDF」"), 500);
+        } else if (format === 'txt') {
+            const blob = new Blob([text], {type: 'text/plain;charset=utf-8'});
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = `${baseName}.txt`;
+            link.click();
+            URL.revokeObjectURL(link.href);
+        } else {
+            const blob = new Blob([html], {type: 'application/msword'});
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = `${baseName}.doc`;
+            link.click();
+            URL.revokeObjectURL(link.href);
+            alert("Word报告已下载，若打开提示安全警告请右键属性解除锁定。");
+        }
+    });
+
+    function escapeHtml(str) {
+        return str.replace(/[&<>]/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[m]));
+    }
+</script>
+</body>
+</html>

@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>山东交通学院 · Python程序设计课程 | 新形态数字教学实验平台</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: linear-gradient(145deg, #eef2f7 0%, #e0e8f0 100%);
+            font-family: 'Inter', sans-serif;
+            min-height: 100vh;
+            padding: 40px 30px;
+            color: #1e2f3e;
+        }
+
+        .container {
+            max-width: 1300px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(2px);
+            border-radius: 56px;
+            box-shadow: 0 30px 50px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            padding: 40px 45px 55px;
+            border: 1px solid rgba(255, 255, 255, 0.6);
+        }
+
+        .university-badge {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 2px solid #c0d4e8;
+        }
+        .uni-title h1 {
+            font-size: 1.9rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #0b4c6e, #1a7f9e);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            letter-spacing: -0.3px;
+        }
+        .uni-title p {
+            color: #3a6b85;
+            margin-top: 5px;
+            font-weight: 500;
+        }
+        .teacher-card {
+            background: #eef3fc;
+            padding: 10px 22px;
+            border-radius: 60px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+        }
+        .teacher-card i {
+            color: #1f6f9e;
+            margin-right: 8px;
+        }
+        .teacher-card span {
+            font-weight: 600;
+            color: #135b7c;
+        }
+
+        .login-area {
+            background: #f4f9fe;
+            border-radius: 50px;
+            padding: 12px 25px;
+            margin-bottom: 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            border: 1px solid #d4e4f0;
+        }
+        .login-status {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+        .login-status span {
+            font-size: 0.9rem;
+            color: #2c5a7a;
+        }
+        .input-group-login {
+            display: inline-flex;
+            gap: 12px;
+            align-items: center;
+        }
+        .input-group-login input {
+            padding: 8px 18px;
+            border-radius: 40px;
+            border: 1px solid #c2d6e8;
+            background: white;
+            font-size: 0.9rem;
+            width: 150px;
+        }
+        .btn-login {
+            background: #1a6f8f;
+            border: none;
+            padding: 8px 24px;
+            border-radius: 40px;
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .btn-login:hover {
+            background: #0e5a78;
+            transform: translateY(-2px);
+        }
+        .logout-btn {
+            background: #8b9eb0;
+        }
+        .logout-btn:hover {
+            background: #6f859b;
+        }
+        .welcome-msg {
+            font-weight: 600;
+            color: #1f6f9e;
+        }
+
+        .intro-card {
+            background: linear-gradient(120deg, #ffffff, #fafdff);
+            border-radius: 40px;
+            padding: 24px 32px;
+            margin-bottom: 40px;
+            border: 1px solid #e2edf7;
+            box-shadow: 0 5px 12px rgba(0,0,0,0.03);
+        }
+        .intro-card h2 {
+            font-size: 1.7rem;
+            font-weight: 600;
+            margin-bottom: 16px;
+            background: linear-gradient(135deg, #1e4663, #2b7a9e);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            border-left: 6px solid #2c9cd4;
+            padding-left: 20px;
+        }
+        .intro-text {
+            line-height: 1.65;
+            color: #2b4f6e;
+            margin-bottom: 12px;
+        }
+        .feature-list {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            margin-top: 15px;
+        }
+        .feature-item {
+            background: #eef2f8;
+            border-radius: 40px;
+            padding: 6px 18px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: #1f6392;
+        }
+
+        .experiments-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+            gap: 22px;
+            margin-top: 20px;
+        }
+        .exp-card {
+            background: white;
+            border-radius: 32px;
+            padding: 20px 24px;
+            transition: all 0.2s ease;
+            border: 1px solid #e0edf8;
+            cursor: pointer;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.02);
+        }
+        .exp-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 30px -12px rgba(0,0,0,0.12);
+            border-color: #c2ddf0;
+        }
+        .exp-number {
+            font-size: 1.8rem;
+            font-weight: 800;
+            background: linear-gradient(145deg, #1a5f7a, #2092c2);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            margin-bottom: 8px;
+        }
+        .exp-title {
+            font-size: 1.2rem;
+            font-weight: 700;
+            margin-bottom: 10px;
+            color: #1f4e6e;
+        }
+        .exp-desc {
+            font-size: 0.85rem;
+            color: #557c9a;
+            margin-bottom: 20px;
+            line-height: 1.4;
+        }
+        .exp-tags {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 12px;
+        }
+        .tag {
+            background: #e4eff8;
+            padding: 4px 12px;
+            border-radius: 30px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            color: #236b92;
+        }
+        .btn-access {
+            background: #2c9cd4;
+            border: none;
+            padding: 8px 0;
+            width: 100%;
+            border-radius: 40px;
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+            text-align: center;
+            display: inline-block;
+            font-size: 0.85rem;
+        }
+        .btn-access:hover {
+            background: #1f7aa8;
+        }
+        .footer-note {
+            margin-top: 45px;
+            text-align: center;
+            font-size: 0.75rem;
+            color: #6f95b2;
+            border-top: 1px solid #d4e2ef;
+            padding-top: 25px;
+        }
+        @media (max-width: 750px) {
+            .container { padding: 25px; }
+            .exp-number { font-size: 1.4rem; }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="university-badge">
+        <div class="uni-title">
+            <h1>🐍 山东交通学院 · Python程序设计</h1>
+            <p>新形态数字教学 | 智能交互·知行合一</p>
+        </div>
+        <div class="teacher-card">
+            <i class="fas fa-chalkboard-user"></i> 任课教师：<span>王敏</span>
+        </div>
+    </div>
+
+    <div class="login-area" id="loginArea">
+        <div class="login-status" id="loginStatus">
+            <span><i class="fas fa-shield-alt"></i> 实验平台需要登录验证</span>
+            <div class="input-group-login" id="loginForm">
+                <input type="text" id="studentId" placeholder="学号" value="20240001">
+                <input type="password" id="password" placeholder="密码">
+                <button id="loginBtn" class="btn-login"><i class="fas fa-key"></i> 登录</button>
+            </div>
+        </div>
+        <div id="loggedInfo" style="display: none;" class="welcome-msg">
+            <i class="fas fa-check-circle"></i> 已登录 · <span id="displayId"></span>
+            <button id="logoutBtn" class="btn-login logout-btn" style="margin-left: 15px;"><i class="fas fa-sign-out-alt"></i> 退出</button>
+        </div>
+    </div>
+
+    <div class="intro-card">
+        <h2>📖 课程简介</h2>
+        <div class="intro-text">
+            《计算机技术基础（Python）》是面向全校各专业开设的公共基础课，课程共设置12次递进式实验（10次基础验证性实验 + 2次综合设计实验），涵盖基础语法、运算符、分支语句、循环、字符串、组合数据类型、函数、面向对象（类与对象、封装、继承与多态）等核心内容。课程深度融合人工智能与数字技术，构建了“智能导学+交互实训+动态评价”的新形态教学体系，内置在线代码编辑器、Pyodide解释器、3D元宇宙模拟场景、数字人助教、学科大模型及Agent智能体，支持学生随时随地进行代码编写、运行与调试，实现“即写即评、因材施教”。
+        </div>
+        <div class="feature-list">
+            <span class="feature-item"><i class="fas fa-brain"></i> 学科大模型助手</span>
+            <span class="feature-item"><i class="fas fa-robot"></i> 数字人·交小通</span>
+            <span class="feature-item"><i class="fas fa-cube"></i> 元宇宙3D场景</span>
+            <span class="feature-item"><i class="fas fa-microchip"></i> Agent智能体</span>
+            <span class="feature-item"><i class="fas fa-file-word"></i> 多格式报告生成</span>
+        </div>
+    </div>
+
+    <h2 style="font-size: 1.6rem; margin: 10px 0 20px 0;"><i class="fas fa-flask"></i> 实验项目列表</h2>
+    <div class="experiments-grid" id="expGrid"></div>
+    <div class="footer-note">
+        ⚡ 点击【开始实验】需先登录。实验1~10为完整交互式平台，实验11、12为综合设计，学生自主开发，提交报告。
+    </div>
+</div>
+
+<script>
+    const experiments = [
+        { num: 1, title: "基础语法 · 交通出行时间计算", desc: "变量、输入输出、算术运算，设计出行时间计算器。", tags: ["变量", "input", "格式化"], file: "PyExp1.html", isComprehensive: false },
+        { num: 2, title: "运算符与表达式 · 船舶燃油效率评估", desc: "算术/比较/逻辑运算符，综合评估船舶燃油经济性。", tags: ["运算符", "优先级", "比较"], file: "PyExp2.html", isComprehensive: false },
+        { num: 3, title: "分支语句 · 智能交通决策系统", desc: "if-elif-else嵌套，3D路口实时模拟。", tags: ["分支", "嵌套", "元宇宙"], file: "PyExp3.html", isComprehensive: false },
+        { num: 4, title: "循环语句 · 船舶航次油耗监控", desc: "for/while循环，油耗预警系统。", tags: ["for", "while", "break"], file: "PyExp4.html", isComprehensive: false },
+        { num: 5, title: "字符串 · 船名规范化与航次解析", desc: "字符串方法、切片、格式化，船名标准化。", tags: ["strip", "split", "replace"], file: "PyExp5.html", isComprehensive: false },
+        { num: 6, title: "组合数据类型 · 船舶数据管理", desc: "列表、元组、字典、集合综合应用。", tags: ["list", "tuple", "dict", "set"], file: "PyExp6.html", isComprehensive: false },
+        { num: 7, title: "函数 · 智能交通出行规划助手", desc: "函数定义、默认参数、返回值，出行计划生成。", tags: ["def", "参数", "return"], file: "PyExp7.html", isComprehensive: false },
+        { num: 8, title: "面向对象（类与对象）· 汽车制造", desc: "类与对象、构造方法、实例方法，模拟汽车。", tags: ["class", "__init__", "方法"], file: "PyExp8.html", isComprehensive: false },
+        { num: 9, title: "封装 · 无人机飞行控制", desc: "私有属性、property装饰器、飞行安全逻辑。", tags: ["封装", "@property", "私有"], file: "PyExp9.html", isComprehensive: false },
+        { num: 10, title: "继承与多态 · 电动交通工具", desc: "基类派生、方法重写、多态演示。", tags: ["继承", "super", "多态"], file: "PyExp10.html", isComprehensive: false },
+        { num: 11, title: "综合设计Ⅰ · 自主选题开发", desc: "结合专业背景（交通/船舶/机电/电商等），自选题目完成小型项目，提交设计报告与源码。", tags: ["创新", "综合", "团队"], isComprehensive: true, file: null },
+        { num: 12, title: "综合设计Ⅱ · AI应用拓展", desc: "基于MLP/聚类/智能体，实现一个简单的机器学习或智能决策应用（如鸢尾花分类/交通热点聚类）。", tags: ["AI", "MLP", "实践"], isComprehensive: true, file: null }
+    ];
+
+    let isLogged = false;
+    let currentStudentId = "";
+
+    const loginFormDiv = document.getElementById('loginForm');
+    const loggedInfoDiv = document.getElementById('loggedInfo');
+    const displayIdSpan = document.getElementById('displayId');
+    const loginBtn = document.getElementById('loginBtn');
+    const logoutBtn = document.getElementById('logoutBtn');
+    const studentIdInput = document.getElementById('studentId');
+    const passwordInput = document.getElementById('password');
+
+    function checkStoredLogin() {
+        const stored = localStorage.getItem('py_auth');
+        if (stored === 'true') {
+            const storedId = localStorage.getItem('py_studentId') || '同学';
+            isLogged = true;
+            currentStudentId = storedId;
+            updateUILoginStatus();
+        } else {
+            isLogged = false;
+            updateUILoginStatus();
+        }
+    }
+
+    function updateUILoginStatus() {
+        if (isLogged) {
+            loginFormDiv.style.display = 'none';
+            loggedInfoDiv.style.display = 'flex';
+            displayIdSpan.innerText = `学号：${currentStudentId}`;
+        } else {
+            loginFormDiv.style.display = 'flex';
+            loggedInfoDiv.style.display = 'none';
+        }
+    }
+
+    function handleLogin() {
+        const pwd = passwordInput.value.trim();
+        const sid = studentIdInput.value.trim() || "未填学号";
+        if (pwd !== "123") {
+            alert("❌ 密码错误！");
+            return;
+        }
+        isLogged = true;
+        currentStudentId = sid;
+        localStorage.setItem('py_auth', 'true');
+        localStorage.setItem('py_studentId', sid);
+        updateUILoginStatus();
+        alert(`✅ 登录成功！欢迎 ${sid}，可以开始实验了。`);
+        passwordInput.value = "";
+    }
+
+    function handleLogout() {
+        isLogged = false;
+        localStorage.removeItem('py_auth');
+        localStorage.removeItem('py_studentId');
+        updateUILoginStatus();
+        alert("已退出登录，重新进入实验需再次验证。");
+    }
+
+    loginBtn.addEventListener('click', handleLogin);
+    logoutBtn.addEventListener('click', handleLogout);
+    passwordInput.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') handleLogin();
+    });
+
+    function accessExperiment(exp) {
+        if (!isLogged) {
+            alert("🔐 请先登录再进行实验。");
+            return;
+        }
+        if (exp.isComprehensive) {
+            showComprehensiveModal(exp.num, exp.title, exp.desc);
+        } else {
+            if (exp.file) {
+                window.location.href = exp.file;
+            } else {
+                alert("实验页面暂不可用，请联系老师。");
+            }
+        }
+    }
+
+    function showComprehensiveModal(num, title, desc) {
+        const modal = document.createElement('div');
+        modal.style.position = 'fixed';
+        modal.style.top = '0';
+        modal.style.left = '0';
+        modal.style.width = '100%';
+        modal.style.height = '100%';
+        modal.style.backgroundColor = 'rgba(0,0,0,0.5)';
+        modal.style.display = 'flex';
+        modal.style.alignItems = 'center';
+        modal.style.justifyContent = 'center';
+        modal.style.zIndex = '10000';
+        modal.style.backdropFilter = 'blur(3px)';
+        
+        const modalContent = document.createElement('div');
+        modalContent.style.background = 'white';
+        modalContent.style.maxWidth = '550px';
+        modalContent.style.width = '90%';
+        modalContent.style.borderRadius = '48px';
+        modalContent.style.padding = '30px 32px';
+        modalContent.style.boxShadow = '0 30px 40px rgba(0,0,0,0.2)';
+        modalContent.style.fontFamily = "'Inter', sans-serif";
+        modalContent.innerHTML = `
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                <h2 style="color:#1f6392;"><i class="fas fa-flask"></i> 实验${num}：${title}</h2>
+                <button id="closeModalBtn" style="background:none; border:none; font-size:28px; cursor:pointer;">&times;</button>
+            </div>
+            <p style="margin: 15px 0; line-height:1.5; color:#2b4f6e;">${desc}</p>
+            <div style="background: #f0f6fc; border-radius: 24px; padding: 18px; margin: 15px 0;">
+                <i class="fas fa-lightbulb" style="color:#f39c12;"></i> <strong>综合设计说明</strong><br>
+                请自主选题，结合交通/航海/船舶/电商/机器人/金融/机电等专业方向，完成一个Python综合应用项目。<br><br>
+                ✅ 基本要求：<br>
+                • 代码结构清晰，包含函数/类设计；<br>
+                • 至少涉及2种以上数据类型或面向对象特性；<br>
+                • 提交实验报告（含需求分析、流程图、核心代码、测试结果）。<br><br>
+                📎 鼓励使用平台中的大模型助手、数字人咨询，并在报告中体现新形态教学工具的辅助效果。
+            </div>
+            <div style="display: flex; gap: 12px; margin-top: 20px;">
+                <button id="downloadTemplateBtn" style="background:#2c9cd4; border:none; padding: 10px 20px; border-radius: 60px; color:white; font-weight:600; cursor:pointer;"><i class="fas fa-download"></i> 下载实验报告模板</button>
+                <button id="confirmDesignBtn" style="background:#3a7b4b; border:none; padding: 10px 20px; border-radius: 60px; color:white; font-weight:600; cursor:pointer;"><i class="fas fa-check"></i> 开始自主设计</button>
+            </div>
+        `;
+        modal.appendChild(modalContent);
+        document.body.appendChild(modal);
+        
+        const closeModal = () => document.body.removeChild(modal);
+        document.getElementById('closeModalBtn').addEventListener('click', closeModal);
+        document.getElementById('confirmDesignBtn').addEventListener('click', () => {
+            alert(`实验${num}：请自主设计并提交Word/PDF报告至学习平台。完成后可在实验报告模块中保存并提交。`);
+            closeModal();
+        });
+        document.getElementById('downloadTemplateBtn').addEventListener('click', () => {
+            const templateHtml = `<!DOCTYPE html>
+            <html><head><meta charset="UTF-8"><title>Python综合实验报告模板_${currentStudentId}</title>
+            <style>body{font-family:Calibri;margin:2.5cm;}h1{color:#1a5f7a;}</style></head>
+            <body><h1>Python综合设计实验报告</h1>
+            <p>学号：${currentStudentId}</p><p>姓名：________</p><p>实验名称：${title}</p>
+            <h2>一、需求分析</h2><p>（请描述项目背景、功能需求）</p>
+            <h2>二、系统设计</h2><p>（模块划分、流程图/类图）</p>
+            <h2>三、核心代码</h2><pre>（粘贴关键代码）</pre>
+            <h2>四、测试与结果</h2><p>（运行截图、结果分析）</p>
+            <h2>五、总结与反思</h2><p>（遇到的问题、收获）</p>
+            <p>—— 新形态数字教学平台 ——</p></body></html>`;
+            const blob = new Blob([templateHtml], {type: 'application/msword'});
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = `综合实验${num}_报告模板.doc`;
+            link.click();
+            URL.revokeObjectURL(link.href);
+            alert("已下载报告模板，请使用Word打开并填写。");
+        });
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) closeModal();
+        });
+    }
+
+    function renderExperiments() {
+        const grid = document.getElementById('expGrid');
+        grid.innerHTML = '';
+        experiments.forEach(exp => {
+            const card = document.createElement('div');
+            card.className = 'exp-card';
+            const tagsHtml = exp.tags.map(t => `<span class="tag">${t}</span>`).join('');
+            card.innerHTML = `
+                <div class="exp-number">实验${exp.num}</div>
+                <div class="exp-title">${exp.title}</div>
+                <div class="exp-desc">${exp.desc}</div>
+                <div class="exp-tags">${tagsHtml}</div>
+                <button class="btn-access" data-expidx="${exp.num - 1}"><i class="fas fa-external-link-alt"></i> 开始实验</button>
+            `;
+            grid.appendChild(card);
+        });
+        const btns = document.querySelectorAll('.btn-access');
+        btns.forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const idx = parseInt(btn.getAttribute('data-expidx'));
+                if (!isNaN(idx) && experiments[idx]) {
+                    accessExperiment(experiments[idx]);
+                }
+            });
+        });
+    }
+
+    checkStoredLogin();
+    renderExperiments();
+</script>
+</body>
+</html>

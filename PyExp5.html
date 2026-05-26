@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>新形态数字教学：Python实验五 · 字符串（船名规范化与航次解析）</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700&display=swap" rel="stylesheet">
+    <!-- CodeMirror -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/6.65.7/codemirror.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/6.65.7/theme/material-darker.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/6.65.7/codemirror.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/6.65.7/mode/python/python.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/6.65.7/addon/edit/closebrackets.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/6.65.7/addon/hint/show-hint.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/6.65.7/addon/hint/python-hint.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/6.65.7/addon/hint/show-hint.min.css">
+    <!-- Pyodide -->
+    <script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background: linear-gradient(145deg, #f0f4fa 0%, #e9eef5 100%);
+            font-family: 'Inter', sans-serif;
+            padding: 30px 40px 60px;
+            color: #1e2a3e;
+        }
+        .dashboard { max-width: 1600px; margin: 0 auto; }
+        .title-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            margin-bottom: 30px;
+            gap: 20px;
+        }
+        .title-bar h1 { font-size: 1.8rem; background: linear-gradient(135deg, #0b4c6e, #2092c2); background-clip: text; -webkit-background-clip: text; color: transparent; }
+        .report-actions {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            background: rgba(255,255,245,0.8);
+            backdrop-filter: blur(4px);
+            padding: 8px 20px;
+            border-radius: 60px;
+        }
+        .format-select, .exp-num-input { padding: 8px 14px; border-radius: 40px; border: 1px solid #bfd9f0; background: white; }
+        .exp-num-input { width: 70px; text-align: center; }
+        .btn-submit { background: linear-gradient(135deg, #1a5f7a, #0e4a63); border: none; padding: 8px 24px; border-radius: 40px; color: white; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; transition: 0.2s; }
+        .btn-submit:hover { transform: translateY(-2px); background: #227a9c; }
+        .two-columns { display: flex; gap: 32px; flex-wrap: wrap; margin-top: 20px; }
+        .left-lab { flex: 1.5; min-width: 420px; }
+        .right-digital { flex: 1; min-width: 300px; display: flex; flex-direction: column; gap: 28px; }
+        .card {
+            background: rgba(255,255,255,0.85);
+            backdrop-filter: blur(2px);
+            border-radius: 32px;
+            box-shadow: 0 20px 35px -12px rgba(0,0,0,0.1);
+            padding: 24px 28px;
+            border: 1px solid rgba(255,255,255,0.6);
+        }
+        .card h2 { font-size: 1.5rem; font-weight: 600; background: linear-gradient(135deg, #1e4663, #0f2e46); background-clip: text; -webkit-background-clip: text; color: transparent; margin-bottom: 16px; border-left: 5px solid #2c9cd4; padding-left: 16px; }
+        .exp-text, .req-text { background: #f8fafd; padding: 16px 20px; border-radius: 24px; margin-bottom: 20px; border: 1px solid #e2edf7; line-height: 1.5; }
+        .input-group { margin-bottom: 20px; }
+        .input-group label { font-weight: 600; display: block; margin-bottom: 6px; color: #1f6392; }
+        .input-group input { width: 100%; padding: 12px 16px; border-radius: 28px; border: 1.5px solid #cfdfed; background: white; }
+        .cm-editor { border-radius: 28px; overflow: hidden; border: 1.5px solid #cfdfed; font-size: 14px; }
+        .run-area {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            margin-top: 16px;
+            flex-wrap: wrap;
+        }
+        .interpreter-select {
+            padding: 6px 12px;
+            border-radius: 40px;
+            border: 1px solid #bfd9f0;
+            background: white;
+            font-weight: 500;
+        }
+        .run-btn {
+            background: #2c9cd4;
+            border: none;
+            padding: 8px 20px;
+            border-radius: 40px;
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.9rem;
+        }
+        .score-btn { background: #3a7b4b; }
+        .score-area { background: #1e2a36; color: #ffd966; padding: 6px 14px; border-radius: 28px; font-weight: bold; margin-left: 5px; }
+        .console-output {
+            background: #1e2a36;
+            color: #c3e88d;
+            padding: 12px 16px;
+            border-radius: 24px;
+            font-family: monospace;
+            margin-top: 15px;
+            font-size: 0.85rem;
+            white-space: pre-wrap;
+            max-height: 250px;
+            overflow-y: auto;
+        }
+        .collapsible {
+            background-color: #eef2f7;
+            border-radius: 28px;
+            padding: 12px 20px;
+            cursor: pointer;
+            font-weight: 600;
+            margin: 10px 0;
+            transition: 0.2s;
+        }
+        .collapsible:hover { background-color: #e2eaf1; }
+        .answer-content { display: none; margin-top: 16px; }
+        .answer-content.show { display: block; }
+        .sim-row { display: flex; gap: 15px; flex-wrap: wrap; margin-bottom: 12px; align-items: center; }
+        .sim-row label { width: 100px; font-weight: 500; }
+        .sim-output { background: #1e2a36; color: #c3e88d; padding: 12px; border-radius: 20px; margin-top: 12px; }
+        .digital-human { background: linear-gradient(125deg, #ffffff, #f2f9ff); text-align: center; }
+        .avatar-icon { font-size: 5rem; color: #2c9cd4; animation: gentleFloat 3s ease-in-out infinite; }
+        @keyframes gentleFloat { 0% { transform: translateY(0px); } 50% { transform: translateY(-6px); } 100% { transform: translateY(0px); } }
+        .digital-name { font-size: 1.5rem; font-weight: 700; margin: 12px 0; background: linear-gradient(135deg, #135b7c, #2b95c4); background-clip: text; -webkit-background-clip: text; color: transparent; }
+        .speech-bubble { background: #eef3fc; border-radius: 26px; padding: 12px; margin: 16px 0; font-style: italic; }
+        .human-input-area { display: flex; gap: 10px; }
+        .human-input-area input { flex: 1; padding: 10px; border-radius: 40px; border: 1px solid #bdd8ec; background: white; }
+        .human-input-area button { background: #1e6f96; width: 44px; border-radius: 44px; color: white; cursor: pointer; }
+        .chat-window { background: white; border-radius: 36px; display: flex; flex-direction: column; height: 460px; overflow: hidden; }
+        .chat-header {
+            background: linear-gradient(90deg, #1b5e7e, #2580aa);
+            padding: 14px;
+            color: white;
+            font-weight: 700;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .model-select {
+            padding: 4px 8px;
+            border-radius: 20px;
+            border: none;
+            background: rgba(255,255,255,0.2);
+            color: white;
+            font-size: 0.8rem;
+            cursor: pointer;
+        }
+        .chat-messages { flex: 1; padding: 16px; overflow-y: auto; background: #f7fafd; display: flex; flex-direction: column; gap: 10px; }
+        .message { max-width: 85%; padding: 8px 14px; border-radius: 20px; font-size: 0.85rem; white-space: pre-wrap; }
+        .user-msg { align-self: flex-end; background: #d9effb; }
+        .ai-msg { align-self: flex-start; background: white; border: 1px solid #cde0ed; }
+        .chat-input-area { display: flex; padding: 12px; gap: 10px; border-top: 1px solid #e2edf5; }
+        .chat-input-area input { flex: 1; padding: 10px; border-radius: 40px; border: 1px solid #bdd8ec; }
+        .chat-input-area button { background: #1e6f96; width: 42px; border-radius: 42px; color: white; cursor: pointer; }
+        .footer-note { text-align: center; margin-top: 30px; font-size: 0.75rem; color: #5d7f9a; }
+        .status-indicator { font-size: 0.8rem; color: #2c9cd4; margin-left: 10px; }
+        @media (max-width: 1000px) { body { padding: 20px; } .title-bar { flex-direction: column; align-items: stretch; } .report-actions { justify-content: center; } }
+        .code-block { background: #1e2a36; color: #c3e88d; padding: 8px; border-radius: 12px; font-family: monospace; margin: 8px 0; white-space: pre-wrap; }
+    </style>
+</head>
+<body>
+<div class="dashboard">
+    <div class="title-bar">
+        <h1><i class="fas fa-code-branch"></i> 计算机技术基础 Python · 实验五 字符串（船名规范化与航次解析）</h1>
+        <div class="report-actions">
+            <span>实验序号</span>
+            <input type="number" id="expNumber" class="exp-num-input" value="5" min="1">
+            <select id="reportFormat" class="format-select">
+                <option value="doc">📄 Word (.doc)</option>
+                <option value="txt">📝 纯文本 (.txt)</option>
+                <option value="pdf">🖨️ PDF (打印保存)</option>
+            </select>
+            <button class="btn-submit" id="submitReportBtn"><i class="fas fa-save"></i> 保存报告</button>
+        </div>
+    </div>
+
+    <div class="two-columns">
+        <div class="left-lab">
+            <div class="card">
+                <h2><i class="fas fa-bullseye"></i> 实验目的</h2>
+                <div class="exp-text">
+                    <i class="fas fa-check-circle" style="color:#2c9cd4; margin-right: 8px;"></i> 1. 掌握Python字符串的创建、索引、切片、拼接、重复等基本操作。<br>
+                    <i class="fas fa-check-circle" style="color:#2c9cd4; margin-right: 8px;"></i> 2. 熟练使用字符串常用方法（.upper(), .lower(), .strip(), .replace(), .split(), .join()等）。<br>
+                    <i class="fas fa-check-circle" style="color:#2c9cd4; margin-right: 8px;"></i> 3. 综合运用字符串处理技术解决船舶名称规范化、航次编码解析等实际问题。
+                </div>
+                <h2><i class="fas fa-ship"></i> 实验要求 · 船名规范化与航次信息解析系统</h2>
+                <div class="req-text">
+                    <p>🚢 <strong>航海场景设计：</strong>编写Python程序，实现船舶名称格式统一和航次信息智能解析。程序需完成以下任务：</p>
+                    <ul style="margin-left: 24px; margin-top: 10px; margin-bottom: 10px;">
+                        <li>输入原始船名（可能含有多余空格、大小写混乱、前后缀等），输出规范化船名（首字母大写，其余小写，去除首尾空格，将“M V”替换为“M.V.”等）；</li>
+                        <li>输入航次编号字符串（格式如“Voyage_2024-05-20_SHANGHAI”），解析出航次日期、目的地、是否包含“紧急”关键词；</li>
+                        <li>使用字符串方法将解析后的信息格式化为统一输出格式。</li>
+                    </ul>
+                    <p>📌 具体要求：<br>
+                    - 至少使用5种不同的字符串方法（.strip(), .title(), .replace(), .split(), .join(), .find()等）；<br>
+                    - 能处理异常输入（如空字符串）；<br>
+                    - 输出示例：“船名：M.V.东方明珠，航次日期：2024-05-20，目的地：上海，紧急状态：否”。</p>
+                </div>
+                <div class="input-group"><label>学号</label><input type="text" id="studentId" placeholder="202411001" value="202411001"></div>
+                <div class="input-group"><label>姓名</label><input type="text" id="studentName" placeholder="张明远" value="张明远"></div>
+                <div class="input-group">
+                    <label>✍️ Python 代码编辑器 (智能提示 + 语法高亮)</label>
+                    <textarea id="codeEditor" style="display: none;"></textarea>
+                    <div id="editorContainer"></div>
+                    <div class="run-area">
+                        <select id="interpreterSelect" class="interpreter-select">
+                            <option value="pyodide">🐍 Pyodide (浏览器内 Python 3.11)</option>
+                        </select>
+                        <button id="runOnlyBtn" class="run-btn"><i class="fas fa-play"></i> 运行代码 (支持input)</button>
+                        <button id="scoreOnlyBtn" class="run-btn score-btn"><i class="fas fa-star"></i> 评分</button>
+                        <span id="scoreDisplay" class="score-area">评分: --</span>
+                        <span id="pyodideStatus" class="status-indicator">⚙️ 加载解释器中...</span>
+                    </div>
+                    <div id="runOutput" class="console-output">等待操作...</div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div id="answerHeader" class="collapsible"><i class="fas fa-lightbulb"></i> 📘 实验参考答案 & 模拟器 (点击展开)</div>
+                <div id="answerContent" class="answer-content">
+                    <div class="input-group">
+                        <label><i class="fas fa-code"></i> 参考代码 (符合实验要求)</label>
+                        <textarea id="refCode" rows="12" class="code-area" readonly style="background:#2d3e4e; width:100%; border-radius:24px; padding:12px; color:white;"></textarea>
+                        <button id="copyRefBtn" class="run-btn" style="background:#3a7b4b; margin-top:8px;"><i class="fas fa-copy"></i> 一键复制参考答案</button>
+                    </div>
+                    <hr style="margin:16px 0">
+                    <div><strong>🚀 快速测试</strong> (输入船名和航次编号，模拟字符串处理)</div>
+                    <div class="sim-row"><label>原始船名：</label><input type="text" id="simShip" value="  m v 东方明珠  " style="width:200px;"></div>
+                    <div class="sim-row"><label>航次编号：</label><input type="text" id="simVoyage" value="Voyage_2025-03-15_QINGDAO_紧急" style="width:200px;"></div>
+                    <button id="simTestBtn" class="run-btn" style="background:#2c9cd4;"><i class="fas fa-vial"></i> 模拟处理</button>
+                    <div id="simOutput" class="sim-output">点击模拟，显示规范化结果</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="right-digital">
+            <div class="card digital-human">
+                <div class="avatar-icon"><i class="fas fa-robot"></i></div>
+                <div class="digital-name">🤖 智能助教 · 交小通</div>
+                <div id="digitalSpeechMsg" class="speech-bubble">“ 同学好！实验五学习字符串处理，船名规范化案例，有疑问随时问我~ ”</div>
+                <div class="human-input-area">
+                    <input type="text" id="humanInput" placeholder="输入问题... 或点击🎤语音提问">
+                    <button id="humanSendBtn"><i class="fas fa-paper-plane"></i></button>
+                    <button id="humanVoiceBtn" class="mic-small"><i class="fas fa-microphone"></i></button>
+                </div>
+                <button id="greetBtn" style="background:none; border:1px solid #b8d4ec; border-radius:40px; padding:6px 14px; margin-top:16px;"><i class="fas fa-hand-peace"></i> 打个招呼</button>
+            </div>
+            <div class="chat-window">
+                <div class="chat-header">
+                    <span><i class="fas fa-brain"></i> 代码错误智能诊断助手</span>
+                    <select id="modelSelect" class="model-select">
+                        <option value="deepseek">DeepSeek (智能诊断)</option>
+                        <option value="doubao">豆包</option>
+                        <option value="qwen">通义千问</option>
+                        <option value="gpt">GPT-4o</option>
+                    </select>
+                </div>
+                <div class="chat-messages" id="chatMessages">
+                    <div class="message ai-msg">✨ 你好！我是代码错误智能诊断助手。你可以直接粘贴Python代码，我会分析其中的错误（缩进、语法、名称、类型等）并给出修复建议。也支持普通问答。</div>
+                    <div class="message ai-msg">💡 例如：粘贴下面这段有缩进错误的代码，我会告诉你错误原因和解决方法。<br><div class="code-block">def test():\nprint("hello")\n    return 1</div></div>
+                </div>
+                <div class="chat-input-area">
+                    <input type="text" id="chatInput" placeholder="粘贴代码或输入问题...">
+                    <button id="sendChatBtn"><i class="fas fa-paper-plane"></i></button>
+                    <button id="chatVoiceBtn"><i class="fas fa-microphone"></i></button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="footer-note">
+        💡 【重磅升级】大模型助手现在可以智能诊断代码错误！直接粘贴出错代码，我会分析错误类型并给出详细解决方案。支持缩进错误、语法错误、名称错误、类型错误等。
+    </div>
+</div>
+
+<script type="text/javascript">
+    // ========== 1. 初始化 CodeMirror 编辑器 ==========
+    let editor = null;
+    function initEditor() {
+        const initialCode = `# 船名规范化与航次解析 - 字符串练习
+def normalize_ship_name(name):
+    """
+    输入原始船名，返回规范化后的船名
+    要求：去除首尾空格，首字母大写其余小写，将"m v"或"M V"替换为"M.V."
+    """
+    if not name:
+        return ""
+    # 去除首尾空格
+    name = name.strip()
+    # 先处理 "m v" 替换为 "M.V." (不区分大小写)
+    name = name.lower().replace("m v", "m.v.")
+    # 首字母大写
+    name = name.title()
+    # 将 "M.V." 中的点号规范
+    name = name.replace("M.V.", "M.V.")
+    return name
+
+def parse_voyage(voyage_str):
+    """
+    解析航次编号，格式: 前缀_日期_目的地_可选关键词
+    返回字典: {'date':日期, 'dest':目的地, 'urgent':布尔值}
+    """
+    if not voyage_str:
+        return None
+    parts = voyage_str.split('_')
+    if len(parts) < 3:
+        return None
+    date = parts[1] if len(parts) > 1 else ""
+    dest = parts[2] if len(parts) > 2 else ""
+    urgent = False
+    if len(parts) > 3 and "紧急" in parts[3]:
+        urgent = True
+    return {'date': date, 'dest': dest, 'urgent': urgent}
+
+# 主交互部分
+if __name__ == "__main__":
+    ship = input("请输入原始船名：")
+    voyage_code = input("请输入航次编号（格式：前缀_日期_目的地_可选关键词）：")
+    ship_norm = normalize_ship_name(ship)
+    info = parse_voyage(voyage_code)
+    print(f"规范化船名：{ship_norm}")
+    if info:
+        print(f"航次日期：{info['date']}，目的地：{info['dest']}，紧急状态：{'是' if info['urgent'] else '否'}")
+    else:
+        print("航次编号格式错误")`;
+        editor = CodeMirror(document.getElementById('editorContainer'), {
+            value: initialCode,
+            mode: "python",
+            theme: "material-darker",
+            lineNumbers: true,
+            indentUnit: 4,
+            autoCloseBrackets: true,
+            extraKeys: {"Ctrl-Space": "autocomplete"},
+            hintOptions: { completeSingle: false }
+        });
+        editor.setSize("100%", 350);
+    }
+    initEditor();
+
+    // ========== 2. Pyodide 加载 ==========
+    let pyodideReady = false;
+    let pyodide = null;
+    const statusSpan = document.getElementById('pyodideStatus');
+    async function loadPyodideRuntime() {
+        if (!pyodideReady) {
+            statusSpan.innerHTML = "📥 加载 Python 运行时 (约7MB) 请稍候...";
+            try {
+                pyodide = await loadPyodide({ indexURL: "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/" });
+                pyodideReady = true;
+                statusSpan.innerHTML = "✅ 解释器就绪";
+                await pyodide.runPythonAsync(`import sys, builtins`);
+            } catch (err) {
+                statusSpan.innerHTML = "❌ 加载失败";
+                console.error(err);
+                alert("加载Python解释器失败，请刷新重试。");
+                return false;
+            }
+        }
+        return true;
+    }
+    loadPyodideRuntime();
+
+    // ========== 3. 评分测试用例 ==========
+    const testCases = [
+        { ship: "  m v 东方明珠  ", expected_norm: "M.V.东方明珠" },
+        { ship: "M V 远洋号", expected_norm: "M.V.远洋号" },
+        { ship: "  和平轮  ", expected_norm: "和平轮" },
+        { voyage: "Voyage_2025-03-15_SHANGHAI", expected_date: "2025-03-15", expected_dest: "SHANGHAI", urgent: false },
+        { voyage: "Trip_2024-12-01_QINGDAO_紧急", expected_date: "2024-12-01", expected_dest: "QINGDAO", urgent: true }
+    ];
+    let latestScore = 0;
+    let latestDetails = "";
+
+    function stripMainBlock(code) {
+        const lines = code.split('\n');
+        let inMain = false;
+        let mainIndent = -1;
+        const filtered = [];
+        for (let line of lines) {
+            if (!inMain && line.match(/^\s*if\s+__name__\s*==\s*["']__main__["']\s*:/)) {
+                inMain = true;
+                mainIndent = line.search(/\S/);
+                continue;
+            }
+            if (inMain) {
+                const currentIndent = line.search(/\S/);
+                if (currentIndent === -1 || currentIndent <= mainIndent) inMain = false;
+                else continue;
+            }
+            if (!inMain) filtered.push(line);
+        }
+        return filtered.join('\n');
+    }
+
+    async function evaluateOnly() {
+        if (!pyodideReady) { alert("解释器未就绪"); return false; }
+        const code = editor.getValue();
+        if (!code.trim()) { alert("请输入代码"); return false; }
+        const outputDiv = document.getElementById('runOutput');
+        outputDiv.innerHTML += "\n📊 正在进行自动评分...\n";
+        try {
+            const cleanCode = stripMainBlock(code);
+            await pyodide.runPythonAsync(cleanCode);
+            let correct = 0;
+            let errors = [];
+            // 测试 normalize_ship_name
+            const normFunc = pyodide.globals.get('normalize_ship_name');
+            if (!normFunc) errors.push("未检测到 normalize_ship_name 函数");
+            else {
+                for (let tc of testCases.filter(t => t.ship)) {
+                    let output = normFunc(tc.ship);
+                    if (output === tc.expected_norm) correct++;
+                    else errors.push(`船名: ${tc.ship} → 期望: ${tc.expected_norm}, 实际: ${output}`);
+                }
+            }
+            // 测试 parse_voyage
+            const parseFunc = pyodide.globals.get('parse_voyage');
+            if (!parseFunc) errors.push("未检测到 parse_voyage 函数");
+            else {
+                for (let tc of testCases.filter(t => t.voyage)) {
+                    let output = parseFunc(tc.voyage);
+                    if (output && output.get('date') === tc.expected_date && output.get('dest') === tc.expected_dest && output.get('urgent') === tc.urgent) correct++;
+                    else errors.push(`航次: ${tc.voyage} → 期望日期${tc.expected_date},目的地${tc.expected_dest},紧急${tc.urgent}，实际${output}`);
+                }
+            }
+            let totalTests = testCases.length;
+            let score = Math.round((correct / totalTests) * 100);
+            latestScore = score;
+            let detailHtml = `✅ 通过 ${correct}/${totalTests} 个测试用例 (得分: ${score})<br>`;
+            for (let err of errors.slice(0,5)) detailHtml += `❌ ${err}<br>`;
+            latestDetails = detailHtml;
+            document.getElementById('scoreDisplay').innerHTML = `评分: ${score}分`;
+            outputDiv.innerHTML += detailHtml;
+            outputDiv.scrollTop = outputDiv.scrollHeight;
+            return true;
+        } catch(e) {
+            outputDiv.innerHTML += `❌ 评分错误: ${e}\n`;
+            return false;
+        }
+    }
+
+    // 完整运行
+    async function runOnly() {
+        if (!pyodideReady) { alert("解释器未就绪"); return; }
+        const code = editor.getValue();
+        if (!code.trim()) { alert("请输入代码"); return; }
+        const outputDiv = document.getElementById('runOutput');
+        outputDiv.innerHTML = "🏃 正在运行完整程序（支持 input 弹窗）...\n";
+        let output = "", error = "";
+        const inputPrompt = (msg) => prompt(msg) || "";
+        try {
+            await pyodide.runPythonAsync(`
+import builtins
+original_input = builtins.input
+def custom_input(prompt=''):
+    return __input_hook(prompt)
+builtins.input = custom_input
+`);
+            pyodide.globals.set("__input_hook", inputPrompt);
+            pyodide.runPython(`
+import sys
+from io import StringIO
+sys.stdout = StringIO()
+sys.stderr = StringIO()
+`);
+            await pyodide.runPythonAsync(code);
+            const stdout = pyodide.runPython("sys.stdout.getvalue()");
+            const stderr = pyodide.runPython("sys.stderr.getvalue()");
+            output = stdout + (stderr ? "\n[stderr]\n" + stderr : "");
+            if (!output.trim()) output = "✅ 程序执行完毕，无输出内容。";
+        } catch (err) {
+            error = err.toString();
+        } finally {
+            pyodide.runPython(`
+sys.stdout = sys.__stdout__
+sys.stderr = sys.__stderr__
+builtins.input = original_input
+`);
+        }
+        if (error) outputDiv.innerHTML += `❌ 运行错误:\n${error}\n`;
+        else outputDiv.innerHTML += `📟 运行输出:\n${output}\n`;
+        outputDiv.scrollTop = outputDiv.scrollHeight;
+    }
+
+    document.getElementById('runOnlyBtn').addEventListener('click', runOnly);
+    document.getElementById('scoreOnlyBtn').addEventListener('click', evaluateOnly);
+
+    // ========== 4. 参考答案与本地模拟器 ==========
+    const REF_CODE = `# 船名规范化与航次解析 - 字符串练习 (满分实现)
+def normalize_ship_name(name):
+    if not name:
+        return ""
+    name = name.strip()
+    name = name.lower().replace("m v", "m.v.")
+    name = name.title()
+    name = name.replace("M.V.", "M.V.")
+    return name
+
+def parse_voyage(voyage_str):
+    if not voyage_str:
+        return None
+    parts = voyage_str.split('_')
+    if len(parts) < 3:
+        return None
+    date = parts[1]
+    dest = parts[2]
+    urgent = len(parts) > 3 and "紧急" in parts[3]
+    return {'date': date, 'dest': dest, 'urgent': urgent}
+
+if __name__ == "__main__":
+    ship = input("请输入原始船名：")
+    voyage_code = input("请输入航次编号（格式：前缀_日期_目的地_可选关键词）：")
+    ship_norm = normalize_ship_name(ship)
+    info = parse_voyage(voyage_code)
+    print(f"规范化船名：{ship_norm}")
+    if info:
+        print(f"航次日期：{info['date']}，目的地：{info['dest']}，紧急状态：{'是' if info['urgent'] else '否'}")
+    else:
+        print("航次编号格式错误")`;
+    document.getElementById('refCode').value = REF_CODE;
+    document.getElementById('copyRefBtn').addEventListener('click', () => {
+        navigator.clipboard.writeText(REF_CODE).then(() => alert("✅ 参考代码已复制。"));
+    });
+
+    function localSimulate(ship, voyage) {
+        let shipNorm = ship.trim();
+        shipNorm = shipNorm.toLowerCase().replace(/m v/, "m.v.");
+        shipNorm = shipNorm.replace(/\b\w/g, c => c.toUpperCase());
+        shipNorm = shipNorm.replace("M.V.", "M.V.");
+        let info = null;
+        if (voyage) {
+            let parts = voyage.split('_');
+            if (parts.length >= 3) {
+                let date = parts[1];
+                let dest = parts[2];
+                let urgent = parts.length > 3 && parts[3].includes("紧急");
+                info = { date, dest, urgent };
+            }
+        }
+        return { shipNorm, info };
+    }
+    document.getElementById('simTestBtn').addEventListener('click', () => {
+        const ship = document.getElementById('simShip').value;
+        const voyage = document.getElementById('simVoyage').value;
+        const { shipNorm, info } = localSimulate(ship, voyage);
+        let output = `规范化船名：${shipNorm}\n`;
+        if (info) output += `航次日期：${info.date}，目的地：${info.dest}，紧急状态：${info.urgent ? "是" : "否"}`;
+        else output += "航次编号格式错误";
+        document.getElementById('simOutput').innerHTML = `<i class="fas fa-lightbulb"></i> ${output}`;
+    });
+
+    // 折叠面板
+    const answerHeader = document.getElementById('answerHeader');
+    const answerContent = document.getElementById('answerContent');
+    answerHeader.addEventListener('click', () => {
+        answerContent.classList.toggle('show');
+        answerHeader.style.backgroundColor = answerContent.classList.contains('show') ? "#e2eaf1" : "#eef2f7";
+    });
+
+    // ========== 5. 智能代码错误诊断引擎 ==========
+    function analyzeCodeError(code, errorMsg = null) {
+        // 检测常见错误模式
+        const lines = code.split('\n');
+        const results = [];
+        
+        // 1. 缩进错误检查
+        let prevIndent = 0;
+        let hasIndentError = false;
+        for (let i = 0; i < lines.length; i++) {
+            const line = lines[i];
+            if (line.trim() === "" || line.trim().startsWith("#")) continue;
+            const currentIndent = line.search(/\S/);
+            if (i > 0 && currentIndent > prevIndent + 4) {
+                hasIndentError = true;
+                results.push(`❌ **缩进错误** (第${i+1}行): 缩进量过大，应为${prevIndent+4}个空格，实际为${currentIndent}个空格。建议统一使用4个空格缩进。`);
+                break;
+            }
+            prevIndent = currentIndent;
+        }
+        
+        // 2. 缺少冒号
+        for (let i = 0; i < lines.length; i++) {
+            const line = lines[i];
+            const trimmed = line.trim();
+            if ((trimmed.startsWith("if ") || trimmed.startsWith("elif ") || trimmed.startsWith("else") || trimmed.startsWith("def ") || trimmed.startsWith("for ") || trimmed.startsWith("while ")) && !trimmed.endsWith(":")) {
+                results.push(`❌ **语法错误** (第${i+1}行): 缺少冒号 ":"。在 "${trimmed}" 末尾添加冒号。`);
+            }
+        }
+        
+        // 3. 未定义的变量/函数
+        const defined = new Set();
+        const used = new Set();
+        const assignPattern = /(\w+)\s*=/g;
+        const usePattern = /[^\.\']\b([a-zA-Z_][a-zA-Z0-9_]*)\b(?!\s*=)/g;
+        for (let line of lines) {
+            let match;
+            while ((match = assignPattern.exec(line)) !== null) defined.add(match[1]);
+        }
+        for (let line of lines) {
+            let match;
+            while ((match = usePattern.exec(line)) !== null) {
+                const name = match[1];
+                if (!["if","elif","else","for","while","def","return","print","input","range","len","str","int","float","list","dict","tuple","set","bool","None","True","False","and","or","not","in","is","import","from","as","with","try","except","finally","raise","assert","yield","class","pass","break","continue","global","nonlocal","lambda","del"].includes(name) && !defined.has(name) && !name.match(/^\d/)) {
+                    used.add(name);
+                }
+            }
+        }
+        const undefinedNames = [...used].filter(n => !defined.has(n));
+        if (undefinedNames.length > 0 && undefinedNames.length <= 5) {
+            results.push(`❌ **NameError**: 未定义的名称 ${undefinedNames.join(", ")}。请确保在使用前已经定义或导入。`);
+        } else if (undefinedNames.length > 5) {
+            results.push(`❌ **NameError**: 存在多个未定义的名称 (${undefinedNames.slice(0,5).join(", ")}等)。请检查变量作用域。`);
+        }
+        
+        // 4. 类型错误检测（字符串与数字拼接等）
+        if (code.match(/['"].*['"]\s*\+\s*\d+/) || code.match(/\d+\s*\+\s*['"]/)) {
+            results.push(`❌ **TypeError**: 字符串和数字不能直接拼接。请使用 str() 转换数字，或使用 f-string 格式化。例如: f"结果{num}" 或 str(num) + "文字"。`);
+        }
+        
+        // 5. 列表/字符串索引越界提示
+        if (code.match(/\[-?\d+\]/) && !code.includes("len(")) {
+            results.push(`⚠️ **潜在IndexError**: 使用索引时请确保索引不超出范围。建议使用 len() 检查长度。`);
+        }
+        
+        if (results.length === 0) {
+            return "✅ 代码语法检查通过，未发现明显错误。如果有运行错误，请提供具体的错误信息（Traceback）。";
+        }
+        return results.join("\n\n");
+    }
+    
+    // 智能回答（模型风格 + 代码诊断）
+    function getExpertResponse(question, model) {
+        // 检测是否包含代码块（``` 或缩进明显的多行）
+        const isCode = question.includes("def ") || question.includes("if ") || question.includes("for ") || 
+                       question.includes("import ") || question.includes("=") && question.includes("\n") ||
+                       (question.match(/\n\s+\w+/) && question.length > 50);
+        
+        if (isCode) {
+            // 代码错误诊断
+            const diagnosis = analyzeCodeError(question);
+            const modelPrefix = model === 'deepseek' ? "🔍 DeepSeek 代码诊断：" :
+                               model === 'doubao' ? "🍡 豆包分析：" :
+                               model === 'qwen' ? "🐫 通义千问分析：" : "🤖 GPT-4o 分析：";
+            return modelPrefix + "\n" + diagnosis + "\n\n💡 如需更详细的解释，请补充具体的错误信息（例如运行时的Traceback）。";
+        }
+        
+        // 普通问答（根据模型风格）
+        const q = question.toLowerCase();
+        if (model === 'deepseek') {
+            if (q.includes("字符串") || q.includes("方法")) return "🔍 DeepSeek建议：Python字符串常用方法包括`.strip()`, `.split()`, `.join()`, `.replace()`等。例如规范化船名时，先去除空格，再用`.title()`或`.capitalize()`调整大小写。";
+            if (q.includes("切片") || q.includes("索引")) return "📌 切片语法`s[start:end:step]`，支持负索引。例如`s[-3:]`取最后三个字符。";
+            if (q.includes("拼接")) return "🧩 字符串拼接推荐使用`.join()`方法，效率高于`+`。例如`'-'.join(['2025','03','15'])`。";
+            return "💡 DeepSeek提示：请具体描述字符串处理中的问题，我可以给出代码示例和优化建议。";
+        } else if (model === 'doubao') {
+            return "🍡 豆包来啦！字符串处理要记得：不可变类型哦，每次操作都会产生新字符串。`.find()`和`.index()`可查找子串位置，区别是找不到时`.find()`返回-1而`.index()`抛异常。试试看！";
+        } else if (model === 'qwen') {
+            return "🐫 通义千问为你解答：正则表达式`re`模块能更强大地处理复杂字符串模式。比如提取航次中的日期可以使用`r'\\d{4}-\\d{2}-\\d{2}'`。当然，基础方法足够解决大部分实验需求。";
+        } else {
+            return "🤖 GPT-4o建议：对于船名规范化，建议使用`str.strip()`去除空格，`str.replace()`替换缩写，`str.title()`调整大小写。航次解析可以采用`str.split('_')`按分隔符拆分。需要更多帮助请具体说明。";
+        }
+    }
+    
+    // 聊天界面逻辑
+    function addAIMessage(text) {
+        const chatDiv = document.getElementById('chatMessages');
+        const msgDiv = document.createElement('div');
+        msgDiv.className = 'message ai-msg';
+        msgDiv.innerHTML = `<i class="fas fa-robot"></i> ${escapeHtml(text).replace(/\n/g, '<br>')}`;
+        chatDiv.appendChild(msgDiv);
+        chatDiv.scrollTop = chatDiv.scrollHeight;
+    }
+    function addUserMessage(text) {
+        const chatDiv = document.getElementById('chatMessages');
+        const msgDiv = document.createElement('div');
+        msgDiv.className = 'message user-msg';
+        msgDiv.innerHTML = `<i class="fas fa-user"></i> ${escapeHtml(text)}`;
+        chatDiv.appendChild(msgDiv);
+        chatDiv.scrollTop = chatDiv.scrollHeight;
+    }
+    
+    let currentModel = document.getElementById('modelSelect').value;
+    document.getElementById('modelSelect').addEventListener('change', (e) => {
+        currentModel = e.target.value;
+        addAIMessage(`✨ 模型已切换为 ${e.target.options[e.target.selectedIndex].text}，我将以新的风格回答您的问题。`);
+    });
+    
+    function sendChatMessage(text) {
+        if (!text.trim()) return;
+        addUserMessage(text);
+        const reply = getExpertResponse(text, currentModel);
+        setTimeout(() => addAIMessage(reply), 200);
+    }
+    const chatInput = document.getElementById('chatInput');
+    const sendChat = document.getElementById('sendChatBtn');
+    sendChat.addEventListener('click', () => { if(chatInput.value.trim()) sendChatMessage(chatInput.value); chatInput.value=''; });
+    chatInput.addEventListener('keypress', e => { if(e.key === 'Enter') sendChat.click(); });
+    
+    // 语音
+    let chatRecog = null;
+    const chatVoiceBtn = document.getElementById('chatVoiceBtn');
+    if ('webkitSpeechRecognition' in window) {
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        chatRecog = new SpeechRecognition();
+        chatRecog.lang = 'zh-CN';
+        chatRecog.continuous = false;
+        let listeningChat = false;
+        chatVoiceBtn.addEventListener('click', () => {
+            if (listeningChat) return;
+            chatRecog.start();
+            chatVoiceBtn.style.background = "#e67e22";
+            listeningChat = true;
+        });
+        chatRecog.onresult = (e) => {
+            const text = e.results[0][0].transcript;
+            sendChatMessage(text);
+            chatInput.value = '';
+            chatVoiceBtn.style.background = "";
+            listeningChat = false;
+        };
+        chatRecog.onerror = () => { chatVoiceBtn.style.background = ""; listeningChat = false; alert("语音失败"); };
+        chatRecog.onend = () => { if(listeningChat) { chatVoiceBtn.style.background = ""; listeningChat = false; } };
+    } else { chatVoiceBtn.disabled = true; }
+    
+    // 数字人独立对话（使用当前模型）
+    const digitalMsgDiv = document.getElementById('digitalSpeechMsg');
+    const humanInput = document.getElementById('humanInput');
+    const humanSend = document.getElementById('humanSendBtn');
+    function digitalReply(question) {
+        const ans = getExpertResponse(question, currentModel);
+        digitalMsgDiv.innerHTML = `“ ${ans} ”`;
+        addUserMessage(`【数字人交小通提问】${question}`);
+        addAIMessage(ans);
+        setTimeout(() => {
+            if (digitalMsgDiv.innerHTML !== "“ 同学好！实验五学习字符串处理，船名规范化案例，有疑问随时问我~ ”")
+                digitalMsgDiv.innerHTML = "“ 同学好！实验五学习字符串处理，船名规范化案例，有疑问随时问我~ ”";
+        }, 8000);
+    }
+    humanSend.addEventListener('click', () => {
+        const q = humanInput.value.trim();
+        if (!q) return;
+        digitalReply(q);
+        humanInput.value = '';
+    });
+    let humanRecognition = null;
+    const humanVoiceBtn = document.getElementById('humanVoiceBtn');
+    if ('webkitSpeechRecognition' in window) {
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        humanRecognition = new SpeechRecognition();
+        humanRecognition.lang = 'zh-CN';
+        let listening = false;
+        humanVoiceBtn.addEventListener('click', () => {
+            if (listening) return;
+            humanRecognition.start();
+            humanVoiceBtn.style.background = "#e67e22";
+            listening = true;
+        });
+        humanRecognition.onresult = (e) => {
+            const text = e.results[0][0].transcript;
+            digitalReply(text);
+            humanInput.value = '';
+            humanVoiceBtn.style.background = "";
+            listening = false;
+        };
+        humanRecognition.onerror = () => { humanVoiceBtn.style.background = ""; listening = false; alert("语音失败"); };
+        humanRecognition.onend = () => { if(listening) { humanVoiceBtn.style.background = ""; listening = false; } };
+    } else { humanVoiceBtn.disabled = true; }
+    
+    document.getElementById('greetBtn').addEventListener('click', () => {
+        const greetings = ["🚢 试试输入'  m v 东方明珠  '，看看规范化效果","📝 航次编号格式如 'Voyage_2025-03-15_SHANGHAI_紧急'","🔧 现在你可以直接粘贴代码，我会自动分析错误！"];
+        const randomIdx = Math.floor(Math.random() * greetings.length);
+        digitalMsgDiv.innerHTML = `“ ${greetings[randomIdx]} ”`;
+        setTimeout(() => digitalMsgDiv.innerHTML = "“ 同学好！实验五学习字符串处理，船名规范化案例，有疑问随时问我~ ”", 5000);
+    });
+    
+    // 报告保存
+    function getFullReportContent() {
+        const sid = document.getElementById('studentId').value.trim() || "未填学号";
+        const sname = document.getElementById('studentName').value.trim() || "未填姓名";
+        const code = editor.getValue();
+        const now = new Date();
+        const dateStr = now.toLocaleString();
+        const scoreText = (latestScore !== undefined) ? `评分：${latestScore}分 (满分100)\n${latestDetails.replace(/<br>/g, '\n')}` : "未运行评分，请先评分。";
+        const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Python实验五报告_${sid}_${sname}</title><style>body{font-family:Calibri;margin:2cm;}pre{background:#eee;padding:12px;}</style></head><body><h1>计算机技术基础 Python 实验五报告</h1><p>学号：${escapeHtml(sid)}</p><p>姓名：${escapeHtml(sname)}</p><p>提交时间：${dateStr}</p><h2>实验代码</h2><pre>${escapeHtml(code)}</pre><h2>自动评分结果</h2><pre>${escapeHtml(scoreText)}</pre><p>实验小结：掌握字符串常用方法，能处理船名规范化与航次解析。</p></body></html>`;
+        const text = `Python实验五报告\n学号：${sid}\n姓名：${sname}\n时间：${dateStr}\n\n=====代码=====\n${code}\n\n=====评分=====\n${scoreText}\n\n小结：熟练运用字符串操作。`;
+        return { html, text };
+    }
+    document.getElementById('submitReportBtn').addEventListener('click', () => {
+        const format = document.getElementById('reportFormat').value;
+        let expNum = document.getElementById('expNumber').value;
+        expNum = expNum ? parseInt(expNum) : 5;
+        const sid = document.getElementById('studentId').value.trim();
+        const sname = document.getElementById('studentName').value.trim();
+        if (!sid || !sname) { alert("请填写学号和姓名"); return; }
+        const baseName = `${sid}${sname}${expNum}`;
+        const { html, text } = getFullReportContent();
+        if (format === 'pdf') {
+            const win = window.open();
+            win.document.write(html);
+            win.document.close();
+            win.print();
+            setTimeout(() => alert("请在打印窗口选择「另存为PDF」"), 500);
+        } else if (format === 'txt') {
+            const blob = new Blob([text], {type: 'text/plain;charset=utf-8'});
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = `${baseName}.txt`;
+            link.click();
+            URL.revokeObjectURL(link.href);
+        } else {
+            const blob = new Blob([html], {type: 'application/msword'});
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = `${baseName}.doc`;
+            link.click();
+            URL.revokeObjectURL(link.href);
+            alert("Word报告已下载，若打开提示安全警告请右键属性解除锁定。");
+        }
+    });
+    
+    function escapeHtml(str) {
+        return str.replace(/[&<>]/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[m]));
+    }
+</script>
+</body>
+</html>

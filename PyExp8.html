@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>新形态数字教学：Python实验八 · 面向对象程序设计（汽车制造类）</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700&display=swap" rel="stylesheet">
+    <!-- CodeMirror -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/6.65.7/codemirror.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/6.65.7/theme/material-darker.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/6.65.7/codemirror.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/6.65.7/mode/python/python.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/6.65.7/addon/edit/closebrackets.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/6.65.7/addon/hint/show-hint.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/6.65.7/addon/hint/python-hint.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/6.65.7/addon/hint/show-hint.min.css">
+    <!-- Pyodide -->
+    <script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background: linear-gradient(145deg, #f0f4fa 0%, #e9eef5 100%);
+            font-family: 'Inter', sans-serif;
+            padding: 30px 40px 60px;
+            color: #1e2a3e;
+        }
+        .dashboard { max-width: 1600px; margin: 0 auto; }
+        .title-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            margin-bottom: 30px;
+            gap: 20px;
+        }
+        .title-bar h1 { font-size: 1.8rem; background: linear-gradient(135deg, #0b4c6e, #2092c2); background-clip: text; -webkit-background-clip: text; color: transparent; }
+        .report-actions {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            background: rgba(255,255,245,0.8);
+            backdrop-filter: blur(4px);
+            padding: 8px 20px;
+            border-radius: 60px;
+        }
+        .format-select, .exp-num-input { padding: 8px 14px; border-radius: 40px; border: 1px solid #bfd9f0; background: white; }
+        .exp-num-input { width: 70px; text-align: center; }
+        .btn-submit { background: linear-gradient(135deg, #1a5f7a, #0e4a63); border: none; padding: 8px 24px; border-radius: 40px; color: white; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; transition: 0.2s; }
+        .btn-submit:hover { transform: translateY(-2px); background: #227a9c; }
+        .two-columns { display: flex; gap: 32px; flex-wrap: wrap; margin-top: 20px; }
+        .left-lab { flex: 1.5; min-width: 420px; }
+        .right-digital { flex: 1; min-width: 300px; display: flex; flex-direction: column; gap: 28px; }
+        .card {
+            background: rgba(255,255,255,0.85);
+            backdrop-filter: blur(2px);
+            border-radius: 32px;
+            box-shadow: 0 20px 35px -12px rgba(0,0,0,0.1);
+            padding: 24px 28px;
+            border: 1px solid rgba(255,255,255,0.6);
+        }
+        .card h2 { font-size: 1.5rem; font-weight: 600; background: linear-gradient(135deg, #1e4663, #0f2e46); background-clip: text; -webkit-background-clip: text; color: transparent; margin-bottom: 16px; border-left: 5px solid #2c9cd4; padding-left: 16px; }
+        .exp-text, .req-text { background: #f8fafd; padding: 16px 20px; border-radius: 24px; margin-bottom: 20px; border: 1px solid #e2edf7; line-height: 1.5; }
+        .input-group { margin-bottom: 20px; }
+        .input-group label { font-weight: 600; display: block; margin-bottom: 6px; color: #1f6392; }
+        .input-group input { width: 100%; padding: 12px 16px; border-radius: 28px; border: 1.5px solid #cfdfed; background: white; }
+        .cm-editor { border-radius: 28px; overflow: hidden; border: 1.5px solid #cfdfed; font-size: 14px; }
+        .run-area {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            margin-top: 16px;
+            flex-wrap: wrap;
+        }
+        .interpreter-select {
+            padding: 6px 12px;
+            border-radius: 40px;
+            border: 1px solid #bfd9f0;
+            background: white;
+            font-weight: 500;
+        }
+        .run-btn {
+            background: #2c9cd4;
+            border: none;
+            padding: 8px 20px;
+            border-radius: 40px;
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.9rem;
+        }
+        .score-btn { background: #3a7b4b; }
+        .score-area { background: #1e2a36; color: #ffd966; padding: 6px 14px; border-radius: 28px; font-weight: bold; margin-left: 5px; }
+        .console-output {
+            background: #1e2a36;
+            color: #c3e88d;
+            padding: 12px 16px;
+            border-radius: 24px;
+            font-family: monospace;
+            margin-top: 15px;
+            font-size: 0.85rem;
+            white-space: pre-wrap;
+            max-height: 250px;
+            overflow-y: auto;
+        }
+        .collapsible {
+            background-color: #eef2f7;
+            border-radius: 28px;
+            padding: 12px 20px;
+            cursor: pointer;
+            font-weight: 600;
+            margin: 10px 0;
+            transition: 0.2s;
+        }
+        .collapsible:hover { background-color: #e2eaf1; }
+        .answer-content { display: none; margin-top: 16px; }
+        .answer-content.show { display: block; }
+        .sim-row { display: flex; gap: 15px; flex-wrap: wrap; margin-bottom: 12px; align-items: center; }
+        .sim-row label { width: 100px; font-weight: 500; }
+        .sim-output { background: #1e2a36; color: #c3e88d; padding: 12px; border-radius: 20px; margin-top: 12px; }
+        .digital-human { background: linear-gradient(125deg, #ffffff, #f2f9ff); text-align: center; }
+        .avatar-icon { font-size: 5rem; color: #2c9cd4; animation: gentleFloat 3s ease-in-out infinite; }
+        @keyframes gentleFloat { 0% { transform: translateY(0px); } 50% { transform: translateY(-6px); } 100% { transform: translateY(0px); } }
+        .digital-name { font-size: 1.5rem; font-weight: 700; margin: 12px 0; background: linear-gradient(135deg, #135b7c, #2b95c4); background-clip: text; -webkit-background-clip: text; color: transparent; }
+        .speech-bubble { background: #eef3fc; border-radius: 26px; padding: 12px; margin: 16px 0; font-style: italic; }
+        .human-input-area { display: flex; gap: 10px; }
+        .human-input-area input { flex: 1; padding: 10px; border-radius: 40px; border: 1px solid #bdd8ec; background: white; }
+        .human-input-area button { background: #1e6f96; width: 44px; border-radius: 44px; color: white; cursor: pointer; }
+        .chat-window { background: white; border-radius: 36px; display: flex; flex-direction: column; height: 460px; overflow: hidden; }
+        .chat-header { background: linear-gradient(90deg, #1b5e7e, #2580aa); padding: 14px; color: white; font-weight: 700; }
+        .chat-messages { flex: 1; padding: 16px; overflow-y: auto; background: #f7fafd; display: flex; flex-direction: column; gap: 10px; }
+        .message { max-width: 85%; padding: 8px 14px; border-radius: 20px; font-size: 0.85rem; white-space: pre-wrap; }
+        .user-msg { align-self: flex-end; background: #d9effb; }
+        .ai-msg { align-self: flex-start; background: white; border: 1px solid #cde0ed; }
+        .chat-input-area { display: flex; padding: 12px; gap: 10px; border-top: 1px solid #e2edf5; }
+        .chat-input-area input { flex: 1; padding: 10px; border-radius: 40px; border: 1px solid #bdd8ec; }
+        .chat-input-area button { background: #1e6f96; width: 42px; border-radius: 42px; color: white; cursor: pointer; }
+        .footer-note { text-align: center; margin-top: 30px; font-size: 0.75rem; color: #5d7f9a; }
+        .status-indicator { font-size: 0.8rem; color: #2c9cd4; margin-left: 10px; }
+        @media (max-width: 1000px) { body { padding: 20px; } .title-bar { flex-direction: column; align-items: stretch; } .report-actions { justify-content: center; } }
+        .code-block { background: #1e2a36; color: #c3e88d; padding: 8px; border-radius: 12px; font-family: monospace; margin: 8px 0; white-space: pre-wrap; }
+    </style>
+</head>
+<body>
+<div class="dashboard">
+    <div class="title-bar">
+        <h1><i class="fas fa-code-branch"></i> 计算机技术基础 Python · 实验八 面向对象程序设计（汽车制造类）</h1>
+        <div class="report-actions">
+            <span>实验序号</span>
+            <input type="number" id="expNumber" class="exp-num-input" value="8" min="1">
+            <select id="reportFormat" class="format-select">
+                <option value="doc">📄 Word (.doc)</option>
+                <option value="txt">📝 纯文本 (.txt)</option>
+                <option value="pdf">🖨️ PDF (打印保存)</option>
+            </select>
+            <button class="btn-submit" id="submitReportBtn"><i class="fas fa-save"></i> 保存报告</button>
+        </div>
+    </div>
+
+    <div class="two-columns">
+        <div class="left-lab">
+            <div class="card">
+                <h2><i class="fas fa-bullseye"></i> 实验目的</h2>
+                <div class="exp-text">
+                    <i class="fas fa-check-circle" style="color:#2c9cd4; margin-right: 8px;"></i> 1. 理解面向对象编程的基本概念：类、对象、属性、方法。<br>
+                    <i class="fas fa-check-circle" style="color:#2c9cd4; margin-right: 8px;"></i> 2. 掌握构造方法 `__init__()` 的使用，正确初始化对象属性。<br>
+                    <i class="fas fa-check-circle" style="color:#2c9cd4; margin-right: 8px;"></i> 3. 学会定义实例方法，通过方法操作对象属性，模拟汽车制造与控制。
+                </div>
+                <h2><i class="fas fa-car"></i> 实验要求 · 汽车制造类（Car）</h2>
+                <div class="req-text">
+                    <p>🚗 <strong>交通制造场景：</strong>设计一个 `Car` 类，模拟汽车的基本属性和行为。具体要求如下：</p>
+                    <ul style="margin-left: 24px; margin-top: 10px; margin-bottom: 10px;">
+                        <li>类属性：`total_cars`（记录创建的汽车总数）；</li>
+                        <li>构造方法 `__init__(self, brand, model, color)`：初始化品牌、型号、颜色，并将速度初始化为0，同时增加汽车总数；</li>
+                        <li>实例属性：`brand`, `model`, `color`, `speed`；</li>
+                        <li>实例方法：<br>
+                            &nbsp;&nbsp;• `accelerate(self, increment)`：加速，速度增加指定值（不能为负）；<br>
+                            &nbsp;&nbsp;• `brake(self, decrement)`：减速，速度减少指定值（不低于0）；<br>
+                            &nbsp;&nbsp;• `show_info(self)`：返回汽车信息的格式化字符串；<br>
+                            &nbsp;&nbsp;• `get_speed(self)`：返回当前速度；<br>
+                        </li>
+                        <li>类方法：`get_total_cars()` 返回已创建的汽车总数。</li>
+                    </ul>
+                    <p>📌 编写主程序演示：创建至少2辆不同汽车，执行加速、刹车操作，并输出信息。</p>
+                </div>
+                <div class="input-group"><label>学号</label><input type="text" id="studentId" placeholder="202411001" value="202411001"></div>
+                <div class="input-group"><label>姓名</label><input type="text" id="studentName" placeholder="张明远" value="张明远"></div>
+                <div class="input-group">
+                    <label>✍️ Python 代码编辑器 (智能提示 + 语法高亮)</label>
+                    <textarea id="codeEditor" style="display: none;"></textarea>
+                    <div id="editorContainer"></div>
+                    <div class="run-area">
+                        <select id="interpreterSelect" class="interpreter-select">
+                            <option value="pyodide">🐍 Pyodide (浏览器内 Python 3.11)</option>
+                        </select>
+                        <button id="runOnlyBtn" class="run-btn"><i class="fas fa-play"></i> 运行代码 (支持input)</button>
+                        <button id="scoreOnlyBtn" class="run-btn score-btn"><i class="fas fa-star"></i> 评分</button>
+                        <span id="scoreDisplay" class="score-area">评分: --</span>
+                        <span id="pyodideStatus" class="status-indicator">⚙️ 加载解释器中...</span>
+                    </div>
+                    <div id="runOutput" class="console-output">等待操作...</div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div id="answerHeader" class="collapsible"><i class="fas fa-lightbulb"></i> 📘 实验参考答案 & 模拟器 (点击展开)</div>
+                <div id="answerContent" class="answer-content">
+                    <div class="input-group">
+                        <label><i class="fas fa-code"></i> 参考代码 (符合实验要求)</label>
+                        <textarea id="refCode" rows="14" class="code-area" readonly style="background:#2d3e4e; width:100%; border-radius:24px; padding:12px; color:white;"></textarea>
+                        <button id="copyRefBtn" class="run-btn" style="background:#3a7b4b; margin-top:8px;"><i class="fas fa-copy"></i> 一键复制参考答案</button>
+                    </div>
+                    <hr style="margin:16px 0">
+                    <div><strong>🚀 快速模拟器</strong> (测试类的方法)</div>
+                    <div class="sim-row"><label>品牌：</label><input type="text" id="simBrand" value="Tesla" style="width:120px;"></div>
+                    <div class="sim-row"><label>型号：</label><input type="text" id="simModel" value="Model 3" style="width:120px;"></div>
+                    <div class="sim-row"><label>颜色：</label><input type="text" id="simColor" value="红色" style="width:100px;"></div>
+                    <div class="sim-row"><label>加速值：</label><input type="number" id="simAcc" value="20" step="5" style="width:80px;"></div>
+                    <div class="sim-row"><label>减速值：</label><input type="number" id="simBrake" value="10" step="5" style="width:80px;"></div>
+                    <button id="simTestBtn" class="run-btn" style="background:#2c9cd4;"><i class="fas fa-vial"></i> 模拟运行</button>
+                    <div id="simOutput" class="sim-output">点击模拟，显示汽车操作结果</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="right-digital">
+            <div class="card digital-human">
+                <div class="avatar-icon"><i class="fas fa-robot"></i></div>
+                <div class="digital-name">🤖 智能助教 · 交小通</div>
+                <div id="digitalSpeechMsg" class="speech-bubble">“ 同学好！实验八学习面向对象，汽车制造案例，有疑问随时问我~ ”</div>
+                <div class="human-input-area">
+                    <input type="text" id="humanInput" placeholder="输入问题... 或点击🎤语音提问">
+                    <button id="humanSendBtn"><i class="fas fa-paper-plane"></i></button>
+                    <button id="humanVoiceBtn" class="mic-small"><i class="fas fa-microphone"></i></button>
+                </div>
+                <button id="greetBtn" style="background:none; border:1px solid #b8d4ec; border-radius:40px; padding:6px 14px; margin-top:16px;"><i class="fas fa-hand-peace"></i> 打个招呼</button>
+            </div>
+            <div class="chat-window">
+                <div class="chat-header"><i class="fas fa-brain"></i> 大模型教学助手 <span style="font-size:0.7rem;">语音/文本</span></div>
+                <div class="chat-messages" id="chatMessages">
+                    <div class="message ai-msg">✨ 你好！我是Python面向对象编程专家，可以帮你解答类、对象、继承、多态等问题。</div>
+                </div>
+                <div class="chat-input-area">
+                    <input type="text" id="chatInput" placeholder="输入Python OOP相关问题...">
+                    <button id="sendChatBtn"><i class="fas fa-paper-plane"></i></button>
+                    <button id="chatVoiceBtn"><i class="fas fa-microphone"></i></button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="footer-note">
+        💡 点击【运行代码】完整执行程序，支持 input 弹窗；【评分】测试 Car 类的定义及方法实现。首次加载解释器需几秒钟。
+    </div>
+</div>
+
+<script type="text/javascript">
+    // ========== 1. 初始化 CodeMirror 编辑器 ==========
+    let editor = null;
+    function initEditor() {
+        const initialCode = `# 汽车制造类 - 面向对象编程练习
+class Car:
+    total_cars = 0  # 类属性
+    
+    def __init__(self, brand, model, color):
+        self.brand = brand
+        self.model = model
+        self.color = color
+        self.speed = 0
+        Car.total_cars += 1
+    
+    def accelerate(self, increment):
+        if increment > 0:
+            self.speed += increment
+        else:
+            print("加速值必须为正数")
+    
+    def brake(self, decrement):
+        if decrement > 0:
+            self.speed = max(0, self.speed - decrement)
+        else:
+            print("减速值必须为正数")
+    
+    def show_info(self):
+        return f"{self.color}{self.brand}{self.model}，当前速度：{self.speed}km/h"
+    
+    def get_speed(self):
+        return self.speed
+    
+    @classmethod
+    def get_total_cars(cls):
+        return cls.total_cars
+
+# 主程序演示
+if __name__ == "__main__":
+    car1 = Car("特斯拉", "Model 3", "红色")
+    car2 = Car("比亚迪", "汉", "黑色")
+    
+    print(car1.show_info())
+    car1.accelerate(30)
+    print(f"加速后: {car1.show_info()}")
+    car1.brake(10)
+    print(f"减速后: {car1.show_info()}")
+    
+    print(car2.show_info())
+    car2.accelerate(20)
+    print(f"加速后: {car2.show_info()}")
+    
+    print(f"总共制造了 {Car.get_total_cars()} 辆汽车")`;
+        editor = CodeMirror(document.getElementById('editorContainer'), {
+            value: initialCode,
+            mode: "python",
+            theme: "material-darker",
+            lineNumbers: true,
+            indentUnit: 4,
+            autoCloseBrackets: true,
+            extraKeys: {"Ctrl-Space": "autocomplete"},
+            hintOptions: { completeSingle: false }
+        });
+        editor.setSize("100%", 350);
+    }
+    initEditor();
+
+    // ========== 2. Pyodide 加载 ==========
+    let pyodideReady = false;
+    let pyodide = null;
+    const statusSpan = document.getElementById('pyodideStatus');
+    async function loadPyodideRuntime() {
+        if (!pyodideReady) {
+            statusSpan.innerHTML = "📥 加载 Python 运行时 (约7MB) 请稍候...";
+            try {
+                pyodide = await loadPyodide({ indexURL: "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/" });
+                pyodideReady = true;
+                statusSpan.innerHTML = "✅ 解释器就绪";
+                await pyodide.runPythonAsync(`import sys, builtins`);
+            } catch (err) {
+                statusSpan.innerHTML = "❌ 加载失败";
+                console.error(err);
+                alert("加载Python解释器失败，请刷新重试。");
+                return false;
+            }
+        }
+        return true;
+    }
+    loadPyodideRuntime();
+
+    // ========== 3. 评分测试用例（测试 Car 类的各项功能） ==========
+    let latestScore = 0;
+    let latestDetails = "";
+
+    function stripMainBlock(code) {
+        const lines = code.split('\n');
+        let inMain = false;
+        let mainIndent = -1;
+        const filtered = [];
+        for (let line of lines) {
+            if (!inMain && line.match(/^\s*if\s+__name__\s*==\s*["']__main__["']\s*:/)) {
+                inMain = true;
+                mainIndent = line.search(/\S/);
+                continue;
+            }
+            if (inMain) {
+                const currentIndent = line.search(/\S/);
+                if (currentIndent === -1 || currentIndent <= mainIndent) inMain = false;
+                else continue;
+            }
+            if (!inMain) filtered.push(line);
+        }
+        return filtered.join('\n');
+    }
+
+    async function evaluateOnly() {
+        if (!pyodideReady) { alert("解释器未就绪"); return false; }
+        const code = editor.getValue();
+        if (!code.trim()) { alert("请输入代码"); return false; }
+        const outputDiv = document.getElementById('runOutput');
+        outputDiv.innerHTML += "\n📊 正在进行自动评分...\n";
+        try {
+            const cleanCode = stripMainBlock(code);
+            await pyodide.runPythonAsync(cleanCode);
+            let correct = 0;
+            let errors = [];
+            
+            // 检查 Car 类是否存在
+            const CarClass = pyodide.globals.get('Car');
+            if (!CarClass) {
+                errors.push("未定义 Car 类");
+            } else {
+                // 测试构造函数和属性
+                let testCar = CarClass("TestBrand", "TestModel", "蓝色");
+                if (testCar.brand === "TestBrand" && testCar.model === "TestModel" && testCar.color === "蓝色" && testCar.speed === 0) correct++;
+                else errors.push("构造函数或属性初始化不正确");
+                
+                // 测试 accelerate 方法
+                testCar.accelerate(25);
+                if (testCar.get_speed() === 25) correct++;
+                else errors.push("accelerate 方法实现错误");
+                
+                // 测试 brake 方法（不能低于0）
+                testCar.brake(30);
+                if (testCar.get_speed() === 0) correct++;
+                else errors.push("brake 方法实现错误（速度不能低于0）");
+                
+                // 测试类属性 total_cars 和类方法 get_total_cars
+                let total = CarClass.get_total_cars();
+                if (total >= 1) correct++;
+                else errors.push("类属性 total_cars 或类方法 get_total_cars 错误");
+                
+                // 测试 show_info 返回字符串
+                let info = testCar.show_info();
+                if (typeof info === 'string' && info.length > 0) correct++;
+                else errors.push("show_info 方法应返回字符串");
+            }
+            
+            let totalTests = 5;
+            let score = Math.round((correct / totalTests) * 100);
+            latestScore = score;
+            let detailHtml = `✅ 通过 ${correct}/${totalTests} 个测试项 (得分: ${score})<br>`;
+            for (let err of errors.slice(0,5)) detailHtml += `❌ ${err}<br>`;
+            latestDetails = detailHtml;
+            document.getElementById('scoreDisplay').innerHTML = `评分: ${score}分`;
+            outputDiv.innerHTML += detailHtml;
+            outputDiv.scrollTop = outputDiv.scrollHeight;
+            return true;
+        } catch(e) {
+            outputDiv.innerHTML += `❌ 评分错误: ${e}\n`;
+            return false;
+        }
+    }
+
+    // 完整运行
+    async function runOnly() {
+        if (!pyodideReady) { alert("解释器未就绪"); return; }
+        const code = editor.getValue();
+        if (!code.trim()) { alert("请输入代码"); return; }
+        const outputDiv = document.getElementById('runOutput');
+        outputDiv.innerHTML = "🏃 正在运行完整程序（支持 input 弹窗）...\n";
+        let output = "", error = "";
+        const inputPrompt = (msg) => prompt(msg) || "";
+        try {
+            await pyodide.runPythonAsync(`
+import builtins
+original_input = builtins.input
+def custom_input(prompt=''):
+    return __input_hook(prompt)
+builtins.input = custom_input
+`);
+            pyodide.globals.set("__input_hook", inputPrompt);
+            pyodide.runPython(`
+import sys
+from io import StringIO
+sys.stdout = StringIO()
+sys.stderr = StringIO()
+`);
+            await pyodide.runPythonAsync(code);
+            const stdout = pyodide.runPython("sys.stdout.getvalue()");
+            const stderr = pyodide.runPython("sys.stderr.getvalue()");
+            output = stdout + (stderr ? "\n[stderr]\n" + stderr : "");
+            if (!output.trim()) output = "✅ 程序执行完毕，无输出内容。";
+        } catch (err) {
+            error = err.toString();
+        } finally {
+            pyodide.runPython(`
+sys.stdout = sys.__stdout__
+sys.stderr = sys.__stderr__
+builtins.input = original_input
+`);
+        }
+        if (error) outputDiv.innerHTML += `❌ 运行错误:\n${error}\n`;
+        else outputDiv.innerHTML += `📟 运行输出:\n${output}\n`;
+        outputDiv.scrollTop = outputDiv.scrollHeight;
+    }
+
+    document.getElementById('runOnlyBtn').addEventListener('click', runOnly);
+    document.getElementById('scoreOnlyBtn').addEventListener('click', evaluateOnly);
+
+    // ========== 4. 参考答案与本地模拟器 ==========
+    const REF_CODE = `# 汽车制造类 - 面向对象编程练习 (满分实现)
+class Car:
+    total_cars = 0
+    
+    def __init__(self, brand, model, color):
+        self.brand = brand
+        self.model = model
+        self.color = color
+        self.speed = 0
+        Car.total_cars += 1
+    
+    def accelerate(self, increment):
+        if increment > 0:
+            self.speed += increment
+        else:
+            print("加速值必须为正数")
+    
+    def brake(self, decrement):
+        if decrement > 0:
+            self.speed = max(0, self.speed - decrement)
+        else:
+            print("减速值必须为正数")
+    
+    def show_info(self):
+        return f"{self.color}{self.brand}{self.model}，当前速度：{self.speed}km/h"
+    
+    def get_speed(self):
+        return self.speed
+    
+    @classmethod
+    def get_total_cars(cls):
+        return cls.total_cars
+
+if __name__ == "__main__":
+    car1 = Car("特斯拉", "Model 3", "红色")
+    car2 = Car("比亚迪", "汉", "黑色")
+    print(car1.show_info())
+    car1.accelerate(30)
+    print(f"加速后: {car1.show_info()}")
+    car1.brake(10)
+    print(f"减速后: {car1.show_info()}")
+    print(car2.show_info())
+    car2.accelerate(20)
+    print(f"加速后: {car2.show_info()}")
+    print(f"总共制造了 {Car.get_total_cars()} 辆汽车")`;
+    document.getElementById('refCode').value = REF_CODE;
+    document.getElementById('copyRefBtn').addEventListener('click', () => {
+        navigator.clipboard.writeText(REF_CODE).then(() => alert("✅ 参考代码已复制。"));
+    });
+
+    // 本地模拟器（JavaScript模拟类行为）
+    class SimCar {
+        constructor(brand, model, color) {
+            this.brand = brand;
+            this.model = model;
+            this.color = color;
+            this.speed = 0;
+        }
+        accelerate(inc) { if (inc > 0) this.speed += inc; }
+        brake(dec) { if (dec > 0) this.speed = Math.max(0, this.speed - dec); }
+        showInfo() { return `${this.color}${this.brand}${this.model}，当前速度：${this.speed}km/h`; }
+    }
+    function localSimulate(brand, model, color, acc, brakeVal) {
+        const car = new SimCar(brand, model, color);
+        let output = `初始：${car.showInfo()}\n`;
+        car.accelerate(acc);
+        output += `加速 ${acc}km/h后：${car.showInfo()}\n`;
+        car.brake(brakeVal);
+        output += `减速 ${brakeVal}km/h后：${car.showInfo()}`;
+        return output;
+    }
+    document.getElementById('simTestBtn').addEventListener('click', () => {
+        const brand = document.getElementById('simBrand').value || "Tesla";
+        const model = document.getElementById('simModel').value || "Model 3";
+        const color = document.getElementById('simColor').value || "红色";
+        const acc = parseFloat(document.getElementById('simAcc').value) || 20;
+        const brakeVal = parseFloat(document.getElementById('simBrake').value) || 10;
+        const result = localSimulate(brand, model, color, acc, brakeVal);
+        document.getElementById('simOutput').innerHTML = `<i class="fas fa-lightbulb"></i> <pre style="white-space:pre-wrap; margin:0;">${result}</pre>`;
+    });
+
+    // 折叠面板
+    const answerHeader = document.getElementById('answerHeader');
+    const answerContent = document.getElementById('answerContent');
+    answerHeader.addEventListener('click', () => {
+        answerContent.classList.toggle('show');
+        answerHeader.style.backgroundColor = answerContent.classList.contains('show') ? "#e2eaf1" : "#eef2f7";
+    });
+
+    // ========== 大模型智能助手 ==========
+    function getExpertResponse(question) {
+        const q = question.toLowerCase();
+        if (q.includes("类") || q.includes("class")) {
+            return "📦 类是对象的蓝图，使用 `class 类名:` 定义。包含属性（数据）和方法（行为）。实例化用 `对象 = 类名(参数)`。";
+        }
+        if (q.includes("构造") || q.includes("__init__")) {
+            return "🏗️ `__init__` 是构造方法，在创建对象时自动调用，用于初始化实例属性。第一个参数必须是 `self`。";
+        }
+        if (q.includes("方法") || q.includes("self")) {
+            return "⚙️ 实例方法的第一个参数为 `self`，指向当前对象。类方法用 `@classmethod` 装饰，第一个参数为 `cls`。";
+        }
+        if (q.includes("属性") || q.includes("变量")) {
+            return "🏷️ 实例属性通过 `self.属性名 = 值` 定义；类属性直接定义在类中，所有实例共享。";
+        }
+        if (q.includes("汽车") || q.includes("实验八")) {
+            return "🚗 实验八要求：实现 Car 类，包含品牌、型号、颜色、速度属性，以及加速、刹车、显示信息等方法。注意类属性 total_cars 统计总数。";
+        }
+        return "🤖 我是面向对象编程专家，可以帮你理解类、对象、继承、多态等概念。请具体描述问题。";
+    }
+
+    function addToChat(text, isUser) {
+        const chatDiv = document.getElementById('chatMessages');
+        const msgDiv = document.createElement('div');
+        msgDiv.className = `message ${isUser ? 'user-msg' : 'ai-msg'}`;
+        msgDiv.innerHTML = isUser ? `<i class="fas fa-user"></i> ${escapeHtml(text)}` : `<i class="fas fa-robot"></i> ${escapeHtml(text)}`;
+        chatDiv.appendChild(msgDiv);
+        chatDiv.scrollTop = chatDiv.scrollHeight;
+    }
+    function sendChatMessage(text) {
+        if (!text.trim()) return;
+        addToChat(text, true);
+        setTimeout(() => addToChat(getExpertResponse(text), false), 200);
+    }
+    const chatInput = document.getElementById('chatInput');
+    const sendChat = document.getElementById('sendChatBtn');
+    sendChat.addEventListener('click', () => { if(chatInput.value.trim()) sendChatMessage(chatInput.value); chatInput.value=''; });
+    chatInput.addEventListener('keypress', e => { if(e.key === 'Enter') sendChat.click(); });
+
+    // 语音
+    let chatRecog = null;
+    const chatVoiceBtn = document.getElementById('chatVoiceBtn');
+    if ('webkitSpeechRecognition' in window) {
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        chatRecog = new SpeechRecognition();
+        chatRecog.lang = 'zh-CN';
+        chatRecog.continuous = false;
+        let listeningChat = false;
+        chatVoiceBtn.addEventListener('click', () => {
+            if (listeningChat) return;
+            chatRecog.start();
+            chatVoiceBtn.style.background = "#e67e22";
+            listeningChat = true;
+        });
+        chatRecog.onresult = (e) => {
+            const text = e.results[0][0].transcript;
+            sendChatMessage(text);
+            chatInput.value = '';
+            chatVoiceBtn.style.background = "";
+            listeningChat = false;
+        };
+        chatRecog.onerror = () => { chatVoiceBtn.style.background = ""; listeningChat = false; alert("语音失败"); };
+        chatRecog.onend = () => { if(listeningChat) { chatVoiceBtn.style.background = ""; listeningChat = false; } };
+    } else { chatVoiceBtn.disabled = true; }
+
+    // 数字人独立对话
+    const digitalMsgDiv = document.getElementById('digitalSpeechMsg');
+    const humanInput = document.getElementById('humanInput');
+    const humanSend = document.getElementById('humanSendBtn');
+    function digitalReply(question) {
+        const ans = getExpertResponse(question);
+        digitalMsgDiv.innerHTML = `“ ${ans} ”`;
+        addToChat(`【数字人交小通提问】${question}`, true);
+        addToChat(ans, false);
+        setTimeout(() => {
+            if (digitalMsgDiv.innerHTML !== "“ 同学好！实验八学习面向对象，汽车制造案例，有疑问随时问我~ ”")
+                digitalMsgDiv.innerHTML = "“ 同学好！实验八学习面向对象，汽车制造案例，有疑问随时问我~ ”";
+        }, 8000);
+    }
+    humanSend.addEventListener('click', () => {
+        const q = humanInput.value.trim();
+        if (!q) return;
+        digitalReply(q);
+        humanInput.value = '';
+    });
+    let humanRecognition = null;
+    const humanVoiceBtn = document.getElementById('humanVoiceBtn');
+    if ('webkitSpeechRecognition' in window) {
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        humanRecognition = new SpeechRecognition();
+        humanRecognition.lang = 'zh-CN';
+        let listening = false;
+        humanVoiceBtn.addEventListener('click', () => {
+            if (listening) return;
+            humanRecognition.start();
+            humanVoiceBtn.style.background = "#e67e22";
+            listening = true;
+        });
+        humanRecognition.onresult = (e) => {
+            const text = e.results[0][0].transcript;
+            digitalReply(text);
+            humanInput.value = '';
+            humanVoiceBtn.style.background = "";
+            listening = false;
+        };
+        humanRecognition.onerror = () => { humanVoiceBtn.style.background = ""; listening = false; alert("语音失败"); };
+        humanRecognition.onend = () => { if(listening) { humanVoiceBtn.style.background = ""; listening = false; } };
+    } else { humanVoiceBtn.disabled = true; }
+
+    document.getElementById('greetBtn').addEventListener('click', () => {
+        const greetings = ["🚗 记得实现类属性 total_cars 和类方法 get_total_cars", "⚙️ 加速和刹车方法要处理负数输入", "📖 使用 self 访问实例属性，@classmethod 装饰类方法"];
+        const randomIdx = Math.floor(Math.random() * greetings.length);
+        digitalMsgDiv.innerHTML = `“ ${greetings[randomIdx]} ”`;
+        setTimeout(() => digitalMsgDiv.innerHTML = "“ 同学好！实验八学习面向对象，汽车制造案例，有疑问随时问我~ ”", 5000);
+    });
+
+    // 报告保存
+    function getFullReportContent() {
+        const sid = document.getElementById('studentId').value.trim() || "未填学号";
+        const sname = document.getElementById('studentName').value.trim() || "未填姓名";
+        const code = editor.getValue();
+        const now = new Date();
+        const dateStr = now.toLocaleString();
+        const scoreText = (latestScore !== undefined) ? `评分：${latestScore}分 (满分100)\n${latestDetails.replace(/<br>/g, '\n')}` : "未运行评分，请先评分。";
+        const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Python实验八报告_${sid}_${sname}</title><style>body{font-family:Calibri;margin:2cm;}pre{background:#eee;padding:12px;}</style></head><body><h1>计算机技术基础 Python 实验八报告</h1><p>学号：${escapeHtml(sid)}</p><p>姓名：${escapeHtml(sname)}</p><p>提交时间：${dateStr}</p><h2>实验代码</h2><pre>${escapeHtml(code)}</pre><h2>自动评分结果</h2><pre>${escapeHtml(scoreText)}</pre><p>实验小结：掌握面向对象编程中类与对象的基本概念，能定义属性和方法。</p></body></html>`;
+        const text = `Python实验八报告\n学号：${sid}\n姓名：${sname}\n时间：${dateStr}\n\n=====代码=====\n${code}\n\n=====评分=====\n${scoreText}\n\n小结：熟练运用面向对象编程。`;
+        return { html, text };
+    }
+    document.getElementById('submitReportBtn').addEventListener('click', () => {
+        const format = document.getElementById('reportFormat').value;
+        let expNum = document.getElementById('expNumber').value;
+        expNum = expNum ? parseInt(expNum) : 8;
+        const sid = document.getElementById('studentId').value.trim();
+        const sname = document.getElementById('studentName').value.trim();
+        if (!sid || !sname) { alert("请填写学号和姓名"); return; }
+        const baseName = `${sid}${sname}${expNum}`;
+        const { html, text } = getFullReportContent();
+        if (format === 'pdf') {
+            const win = window.open();
+            win.document.write(html);
+            win.document.close();
+            win.print();
+            setTimeout(() => alert("请在打印窗口选择「另存为PDF」"), 500);
+        } else if (format === 'txt') {
+            const blob = new Blob([text], {type: 'text/plain;charset=utf-8'});
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = `${baseName}.txt`;
+            link.click();
+            URL.revokeObjectURL(link.href);
+        } else {
+            const blob = new Blob([html], {type: 'application/msword'});
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = `${baseName}.doc`;
+            link.click();
+            URL.revokeObjectURL(link.href);
+            alert("Word报告已下载，若打开提示安全警告请右键属性解除锁定。");
+        }
+    });
+
+    function escapeHtml(str) {
+        return str.replace(/[&<>]/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[m]));
+    }
+</script>
+</body>
+</html>

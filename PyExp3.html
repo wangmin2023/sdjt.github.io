@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>新形态数字教学：Python实验三 · 智能交通分支语句 | 3D模拟+运行/评分分离</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700&display=swap" rel="stylesheet">
+    <!-- CodeMirror -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/6.65.7/codemirror.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/6.65.7/theme/material-darker.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/6.65.7/codemirror.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/6.65.7/mode/python/python.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/6.65.7/addon/edit/closebrackets.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/6.65.7/addon/hint/show-hint.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/6.65.7/addon/hint/python-hint.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/6.65.7/addon/hint/show-hint.min.css">
+    <!-- Pyodide -->
+    <script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
+    <!-- Three.js -->
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.128.0/build/three.module.js"
+            }
+        }
+    </script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background: linear-gradient(145deg, #f0f4fa 0%, #e9eef5 100%);
+            font-family: 'Inter', sans-serif;
+            padding: 30px 40px 60px;
+            color: #1e2a3e;
+        }
+        .dashboard { max-width: 1600px; margin: 0 auto; }
+        .title-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            margin-bottom: 30px;
+            gap: 20px;
+        }
+        .title-bar h1 { font-size: 1.8rem; background: linear-gradient(135deg, #0b4c6e, #2092c2); background-clip: text; -webkit-background-clip: text; color: transparent; }
+        .report-actions {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            background: rgba(255,255,245,0.8);
+            backdrop-filter: blur(4px);
+            padding: 8px 20px;
+            border-radius: 60px;
+        }
+        .format-select, .exp-num-input { padding: 8px 14px; border-radius: 40px; border: 1px solid #bfd9f0; background: white; }
+        .exp-num-input { width: 70px; text-align: center; }
+        .btn-submit { background: linear-gradient(135deg, #1a5f7a, #0e4a63); border: none; padding: 8px 24px; border-radius: 40px; color: white; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; transition: 0.2s; }
+        .btn-submit:hover { transform: translateY(-2px); background: #227a9c; }
+        .two-columns { display: flex; gap: 32px; flex-wrap: wrap; margin-top: 20px; }
+        .left-lab { flex: 1.5; min-width: 420px; }
+        .right-digital { flex: 1; min-width: 300px; display: flex; flex-direction: column; gap: 28px; }
+        .card {
+            background: rgba(255,255,255,0.85);
+            backdrop-filter: blur(2px);
+            border-radius: 32px;
+            box-shadow: 0 20px 35px -12px rgba(0,0,0,0.1);
+            padding: 24px 28px;
+            border: 1px solid rgba(255,255,255,0.6);
+        }
+        .card h2 { font-size: 1.5rem; font-weight: 600; background: linear-gradient(135deg, #1e4663, #0f2e46); background-clip: text; -webkit-background-clip: text; color: transparent; margin-bottom: 16px; border-left: 5px solid #2c9cd4; padding-left: 16px; }
+        .exp-text, .req-text { background: #f8fafd; padding: 16px 20px; border-radius: 24px; margin-bottom: 20px; border: 1px solid #e2edf7; line-height: 1.5; }
+        .input-group { margin-bottom: 20px; }
+        .input-group label { font-weight: 600; display: block; margin-bottom: 6px; color: #1f6392; }
+        .input-group input { width: 100%; padding: 12px 16px; border-radius: 28px; border: 1.5px solid #cfdfed; background: white; }
+        .cm-editor { border-radius: 28px; overflow: hidden; border: 1.5px solid #cfdfed; font-size: 14px; }
+        .run-area {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            margin-top: 16px;
+            flex-wrap: wrap;
+        }
+        .interpreter-select {
+            padding: 6px 12px;
+            border-radius: 40px;
+            border: 1px solid #bfd9f0;
+            background: white;
+            font-weight: 500;
+        }
+        .run-btn {
+            background: #2c9cd4;
+            border: none;
+            padding: 8px 20px;
+            border-radius: 40px;
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.9rem;
+        }
+        .score-btn { background: #3a7b4b; }
+        .score-area { background: #1e2a36; color: #ffd966; padding: 6px 14px; border-radius: 28px; font-weight: bold; margin-left: 5px; }
+        .console-output {
+            background: #1e2a36;
+            color: #c3e88d;
+            padding: 12px 16px;
+            border-radius: 24px;
+            font-family: monospace;
+            margin-top: 15px;
+            font-size: 0.85rem;
+            white-space: pre-wrap;
+            max-height: 250px;
+            overflow-y: auto;
+        }
+        .collapsible {
+            background-color: #eef2f7;
+            border-radius: 28px;
+            padding: 12px 20px;
+            cursor: pointer;
+            font-weight: 600;
+            margin: 10px 0;
+            transition: 0.2s;
+        }
+        .collapsible:hover { background-color: #e2eaf1; }
+        .answer-content { display: none; margin-top: 16px; }
+        .answer-content.show { display: block; }
+        .sim-row { display: flex; gap: 15px; flex-wrap: wrap; margin-bottom: 12px; align-items: center; }
+        .sim-row label { width: 100px; font-weight: 500; }
+        .sim-output { background: #1e2a36; color: #c3e88d; padding: 12px; border-radius: 20px; margin-top: 12px; }
+        .scene-card { background: #1e2a36; border-radius: 32px; padding: 16px; margin-top: 20px; }
+        #scene-container { width: 100%; height: 300px; border-radius: 24px; overflow: hidden; background: #0a1a2a; position: relative; }
+        .scene-controls { display: flex; gap: 15px; margin-top: 12px; align-items: center; flex-wrap: wrap; }
+        .scene-controls select, .scene-controls input { padding: 6px 12px; border-radius: 30px; border: none; background: white; }
+        .digital-human { background: linear-gradient(125deg, #ffffff, #f2f9ff); text-align: center; }
+        .avatar-icon { font-size: 5rem; color: #2c9cd4; animation: gentleFloat 3s ease-in-out infinite; }
+        @keyframes gentleFloat { 0% { transform: translateY(0px); } 50% { transform: translateY(-6px); } 100% { transform: translateY(0px); } }
+        .digital-name { font-size: 1.5rem; font-weight: 700; margin: 12px 0; background: linear-gradient(135deg, #135b7c, #2b95c4); background-clip: text; -webkit-background-clip: text; color: transparent; }
+        .speech-bubble { background: #eef3fc; border-radius: 26px; padding: 12px; margin: 16px 0; font-style: italic; }
+        .human-input-area { display: flex; gap: 10px; }
+        .human-input-area input { flex: 1; padding: 10px; border-radius: 40px; border: 1px solid #bdd8ec; background: white; }
+        .human-input-area button { background: #1e6f96; width: 44px; border-radius: 44px; color: white; cursor: pointer; }
+        .chat-window { background: white; border-radius: 36px; display: flex; flex-direction: column; height: 460px; overflow: hidden; }
+        .chat-header { background: linear-gradient(90deg, #1b5e7e, #2580aa); padding: 14px; color: white; font-weight: 700; }
+        .chat-messages { flex: 1; padding: 16px; overflow-y: auto; background: #f7fafd; display: flex; flex-direction: column; gap: 10px; }
+        .message { max-width: 85%; padding: 8px 14px; border-radius: 20px; font-size: 0.85rem; }
+        .user-msg { align-self: flex-end; background: #d9effb; }
+        .ai-msg { align-self: flex-start; background: white; border: 1px solid #cde0ed; }
+        .chat-input-area { display: flex; padding: 12px; gap: 10px; border-top: 1px solid #e2edf5; }
+        .chat-input-area input { flex: 1; padding: 10px; border-radius: 40px; border: 1px solid #bdd8ec; }
+        .chat-input-area button { background: #1e6f96; width: 42px; border-radius: 42px; color: white; cursor: pointer; }
+        .footer-note { text-align: center; margin-top: 30px; font-size: 0.75rem; color: #5d7f9a; }
+        .status-indicator { font-size: 0.8rem; color: #2c9cd4; margin-left: 10px; }
+        @media (max-width: 1000px) { body { padding: 20px; } .title-bar { flex-direction: column; align-items: stretch; } .report-actions { justify-content: center; } }
+    </style>
+</head>
+<body>
+<div class="dashboard">
+    <div class="title-bar">
+        <h1><i class="fas fa-code-branch"></i> 计算机技术基础 Python · 实验三 分支语句</h1>
+        <div class="report-actions">
+            <span>实验序号</span>
+            <input type="number" id="expNumber" class="exp-num-input" value="3" min="1">
+            <select id="reportFormat" class="format-select">
+                <option value="doc">📄 Word (.doc)</option>
+                <option value="txt">📝 纯文本 (.txt)</option>
+                <option value="pdf">🖨️ PDF (打印保存)</option>
+            </select>
+            <button class="btn-submit" id="submitReportBtn"><i class="fas fa-save"></i> 保存报告</button>
+        </div>
+    </div>
+
+    <div class="two-columns">
+        <div class="left-lab">
+            <div class="card">
+                <h2><i class="fas fa-bullseye"></i> 实验目的</h2>
+                <div class="exp-text">
+                    <i class="fas fa-check-circle" style="color:#2c9cd4; margin-right: 8px;"></i> 1. 掌握分支语句（if-elif-else）的语法结构及嵌套使用。<br>
+                    <i class="fas fa-check-circle" style="color:#2c9cd4; margin-right: 8px;"></i> 2. 掌握条件表达式和分支语句在实际场景（交通决策系统）中的应用。
+                </div>
+                <h2><i class="fas fa-traffic-light"></i> 实验要求 · 智能交通决策系统</h2>
+                <div class="req-text">
+                    <p>🚦 <strong>交通场景设计：</strong>编写Python程序模拟路口决策：</p>
+                    <ul style="margin-left: 24px; margin-top: 10px; margin-bottom: 10px;">
+                        <li>输入信号灯颜色（红色/黄色/绿色）；</li>
+                        <li>输入是否有行人（是/否）；</li>
+                        <li>输入距离停止线距离（米）；</li>
+                    </ul>
+                    <p>📌 利用分支语句实现逻辑（参考参考答案）。代码编辑器支持智能提示，可直接运行验证。</p>
+                </div>
+                <div class="input-group"><label>学号</label><input type="text" id="studentId" placeholder="202411001" value="202411001"></div>
+                <div class="input-group"><label>姓名</label><input type="text" id="studentName" placeholder="张明远" value="张明远"></div>
+                <div class="input-group">
+                    <label>✍️ Python 代码编辑器 (智能提示 + 语法高亮)</label>
+                    <textarea id="codeEditor" style="display: none;"></textarea>
+                    <div id="editorContainer"></div>
+                    <div class="run-area">
+                        <select id="interpreterSelect" class="interpreter-select">
+                            <option value="pyodide">🐍 Pyodide (浏览器内 Python 3.11)</option>
+                        </select>
+                        <button id="runOnlyBtn" class="run-btn"><i class="fas fa-play"></i> 运行代码 (支持input)</button>
+                        <button id="scoreOnlyBtn" class="run-btn score-btn"><i class="fas fa-star"></i> 评分</button>
+                        <span id="scoreDisplay" class="score-area">评分: --</span>
+                        <span id="pyodideStatus" class="status-indicator">⚙️ 加载解释器中...</span>
+                    </div>
+                    <div id="runOutput" class="console-output">等待操作...</div>
+                </div>
+            </div>
+
+            <!-- 3D 元宇宙模拟场景 -->
+            <div class="scene-card">
+                <h2 style="color:white; margin-bottom:10px;"><i class="fas fa-cube"></i> 元宇宙模拟路口 (Three.js)</h2>
+                <div id="scene-container"></div>
+                <div class="scene-controls">
+                    <label style="color:white;">信号灯：</label>
+                    <select id="sceneLight"><option value="红色">🔴 红灯</option><option value="黄色">🟡 黄灯</option><option value="绿色">🟢 绿灯</option></select>
+                    <label style="color:white;">行人：</label>
+                    <select id="scenePedestrian"><option value="否">🚶 无行人</option><option value="是">🚶‍♀️ 有行人</option></select>
+                    <label style="color:white;">距离(m)：</label>
+                    <input type="number" id="sceneDistance" value="15" step="1" style="width:70px;">
+                    <button id="updateSceneBtn" class="run-btn" style="background:#3a7b4b; padding:6px 16px;">同步决策</button>
+                </div>
+                <div style="color:#aaa; font-size:12px; margin-top:8px;">💡 运行代码后，可手动同步或评分后自动同步车辆行为</div>
+            </div>
+
+            <div class="card">
+                <div id="answerHeader" class="collapsible"><i class="fas fa-lightbulb"></i> 📘 实验参考答案 & 交通决策模拟器 (点击展开)</div>
+                <div id="answerContent" class="answer-content">
+                    <div class="input-group">
+                        <label><i class="fas fa-code"></i> 参考代码 (符合实验要求)</label>
+                        <textarea id="refCode" rows="10" class="code-area" readonly style="background:#2d3e4e; width:100%; border-radius:24px; padding:12px; color:white;"></textarea>
+                        <button id="copyRefBtn" class="run-btn" style="background:#3a7b4b; margin-top:8px;"><i class="fas fa-copy"></i> 一键复制参考答案</button>
+                    </div>
+                    <hr style="margin:16px 0">
+                    <div><strong>🚦 交通决策模拟器</strong> (基于实验逻辑测试)</div>
+                    <div class="sim-row"><label>信号灯：</label><select id="simLight"><option value="红色">红色</option><option value="黄色">黄色</option><option value="绿色">绿色</option></select></div>
+                    <div class="sim-row"><label>行人等待：</label><select id="simPedestrian"><option value="否">否</option><option value="是">是</option></select></div>
+                    <div class="sim-row"><label>距离(米)：</label><input type="number" id="simDistance" value="15" step="0.5"></div>
+                    <button id="simTestBtn" style="background:#2c9cd4; border:none; padding:8px 20px; border-radius:40px; color:white; cursor:pointer;"><i class="fas fa-vial"></i> 测试决策</button>
+                    <div id="simOutput" class="sim-output">点击测试，显示决策建议</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="right-digital">
+            <div class="card digital-human">
+                <div class="avatar-icon"><i class="fas fa-robot"></i></div>
+                <div class="digital-name">🤖 智能助教 · 交小通</div>
+                <div id="digitalSpeechMsg" class="speech-bubble">“ 同学好！支持语音提问💬，3D场景会实时反馈你的代码~ ”</div>
+                <div class="human-input-area">
+                    <input type="text" id="humanInput" placeholder="输入问题... 或点击🎤语音提问">
+                    <button id="humanSendBtn"><i class="fas fa-paper-plane"></i></button>
+                    <button id="humanVoiceBtn" class="mic-small"><i class="fas fa-microphone"></i></button>
+                </div>
+                <button id="greetBtn" style="background:none; border:1px solid #b8d4ec; border-radius:40px; padding:6px 14px; margin-top:16px;"><i class="fas fa-hand-peace"></i> 打个招呼</button>
+            </div>
+            <div class="chat-window">
+                <div class="chat-header"><i class="fas fa-brain"></i> 大模型教学助手 (优化知识库) <span style="font-size:0.7rem;">语音/文本</span></div>
+                <div class="chat-messages" id="chatMessages">
+                    <div class="message ai-msg">✨ 你好！我是升级版Python教学大模型，精通分支语句、交通决策场景。请问你有什么疑问？</div>
+                </div>
+                <div class="chat-input-area">
+                    <input type="text" id="chatInput" placeholder="输入Python分支相关问题...">
+                    <button id="sendChatBtn"><i class="fas fa-paper-plane"></i></button>
+                    <button id="chatVoiceBtn"><i class="fas fa-microphone"></i></button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="footer-note">
+        💡 点击【运行代码】完整执行程序，支持 input 弹窗交互；点击【评分】仅对 traffic_decision 函数进行自动评分。首次加载解释器需几秒钟。
+    </div>
+</div>
+
+<script type="module">
+    import * as THREE from 'three';
+    const container = document.getElementById('scene-container');
+    if (!container) console.warn("container not found");
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0a1a2a);
+    scene.fog = new THREE.FogExp2(0x0a1a2a, 0.008);
+    const camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 1000);
+    camera.position.set(8, 5, 10);
+    camera.lookAt(0, 0, 0);
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(container.clientWidth, container.clientHeight);
+    renderer.shadowMap.enabled = true;
+    container.appendChild(renderer.domElement);
+    const ambientLight = new THREE.AmbientLight(0x404060);
+    scene.add(ambientLight);
+    const dirLight = new THREE.DirectionalLight(0xffffff, 1);
+    dirLight.position.set(5, 10, 7);
+    dirLight.castShadow = true;
+    scene.add(dirLight);
+    const gridHelper = new THREE.GridHelper(20, 20, 0x88aaff, 0x335588);
+    gridHelper.position.y = -0.5;
+    scene.add(gridHelper);
+    const planeMat = new THREE.MeshStandardMaterial({ color: 0x2a4a6a, roughness: 0.7 });
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(12, 12), planeMat);
+    ground.rotation.x = -Math.PI / 2;
+    ground.position.y = -0.5;
+    ground.receiveShadow = true;
+    scene.add(ground);
+    const carMat = new THREE.MeshStandardMaterial({ color: 0xff6600, metalness: 0.7 });
+    const car = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.6, 2), carMat);
+    car.castShadow = true;
+    car.receiveShadow = true;
+    car.position.set(0, -0.2, 2.5);
+    scene.add(car);
+    const wheelMat = new THREE.MeshStandardMaterial({ color: 0x222222 });
+    const addWheel = (x, z) => {
+        const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.2, 16), wheelMat);
+        wheel.rotation.z = Math.PI / 2;
+        wheel.castShadow = true;
+        wheel.position.set(x, -0.3, z);
+        car.add(wheel);
+    };
+    addWheel(0.6, 0.7);
+    addWheel(-0.6, 0.7);
+    addWheel(0.6, -0.7);
+    addWheel(-0.6, -0.7);
+    const poleMat = new THREE.MeshStandardMaterial({ color: 0xaaaaaa });
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.3, 2.5, 6), poleMat);
+    pole.position.set(3, 0.5, -1.5);
+    scene.add(pole);
+    const lightBox = new THREE.Mesh(new THREE.BoxGeometry(0.8, 1.2, 0.5), new THREE.MeshStandardMaterial({ color: 0x333333 }));
+    lightBox.position.set(3, 1.8, -1.5);
+    scene.add(lightBox);
+    const redLight = new THREE.Mesh(new THREE.SphereGeometry(0.2, 16, 16), new THREE.MeshStandardMaterial({ color: 0xff0000, emissive: 0x330000 }));
+    redLight.position.set(3, 2.0, -1.3);
+    const yellowLight = new THREE.Mesh(new THREE.SphereGeometry(0.2, 16, 16), new THREE.MeshStandardMaterial({ color: 0xffaa00, emissive: 0x332200 }));
+    yellowLight.position.set(3, 1.7, -1.3);
+    const greenLight = new THREE.Mesh(new THREE.SphereGeometry(0.2, 16, 16), new THREE.MeshStandardMaterial({ color: 0x00ff00, emissive: 0x003300 }));
+    greenLight.position.set(3, 1.4, -1.3);
+    scene.add(redLight, yellowLight, greenLight);
+    const pedestrianMat = new THREE.MeshStandardMaterial({ color: 0xffaa88 });
+    const pedestrian = new THREE.Mesh(new THREE.SphereGeometry(0.35, 16, 16), pedestrianMat);
+    pedestrian.position.set(1.5, 0, -2);
+    pedestrian.castShadow = true;
+    scene.add(pedestrian);
+    const lineMat = new THREE.MeshStandardMaterial({ color: 0xffffff });
+    const stopLine = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.05, 0.2), lineMat);
+    stopLine.position.set(0, -0.45, -1);
+    scene.add(stopLine);
+    let carTargetZ = 2.5;
+    function animateCar() {
+        car.position.z += (carTargetZ - car.position.z) * 0.1;
+        requestAnimationFrame(animateCar);
+    }
+    animateCar();
+    function updateLights(color) {
+        redLight.material.emissiveIntensity = 0;
+        yellowLight.material.emissiveIntensity = 0;
+        greenLight.material.emissiveIntensity = 0;
+        if (color === "红色") redLight.material.emissiveIntensity = 0.8;
+        else if (color === "黄色") yellowLight.material.emissiveIntensity = 0.8;
+        else if (color === "绿色") greenLight.material.emissiveIntensity = 0.8;
+    }
+    function updateScene(decision, lightColor, hasPedestrian, distance) {
+        updateLights(lightColor);
+        pedestrian.visible = hasPedestrian;
+        if (decision.includes("通行") || decision.includes("通过")) carTargetZ = -1.5;
+        else if (decision.includes("谨慎") || decision.includes("礼让")) carTargetZ = 1.0;
+        else carTargetZ = 2.5;
+    }
+    function render() {
+        renderer.render(scene, camera);
+        requestAnimationFrame(render);
+    }
+    render();
+    window.addEventListener('resize', () => {
+        camera.aspect = container.clientWidth / container.clientHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(container.clientWidth, container.clientHeight);
+    });
+    window.updateScene3D = updateScene;
+</script>
+
+<script type="text/javascript">
+    // ========== 1. 初始化 CodeMirror 编辑器（使用指定的初始代码）==========
+    let editor = null;
+    function initEditor() {
+        const initialCode = `# 请在此实现 traffic_decision 函数
+def traffic_decision(color, pedestrian, distance):
+    if color == "红色":
+        # TODO: 判断距离和行人
+        return "红灯禁止通行"
+    elif color == "黄色":
+        return "黄灯注意"
+    elif color == "绿色":
+        return "绿灯通行"
+    else:
+        return "颜色错误"
+
+# 简单测试 (运行时会执行)
+if __name__ == "__main__":
+    print("代码已加载，可通过下方按钮运行完整程序")`;
+        editor = CodeMirror(document.getElementById('editorContainer'), {
+            value: initialCode,
+            mode: "python",
+            theme: "material-darker",
+            lineNumbers: true,
+            indentUnit: 4,
+            autoCloseBrackets: true,
+            extraKeys: {"Ctrl-Space": "autocomplete"},
+            hintOptions: { completeSingle: false }
+        });
+        editor.setSize("100%", 350);
+    }
+    initEditor();
+
+    // ========== 2. Pyodide 加载 ==========
+    let pyodideReady = false;
+    let pyodide = null;
+    const statusSpan = document.getElementById('pyodideStatus');
+    async function loadPyodideRuntime() {
+        if (!pyodideReady) {
+            statusSpan.innerHTML = "📥 加载 Python 运行时 (约7MB) 请稍候...";
+            try {
+                pyodide = await loadPyodide({
+                    indexURL: "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/"
+                });
+                pyodideReady = true;
+                statusSpan.innerHTML = "✅ 解释器就绪";
+                await pyodide.runPythonAsync(`
+import sys
+from io import StringIO
+`);
+            } catch (err) {
+                statusSpan.innerHTML = "❌ 加载失败";
+                console.error(err);
+                alert("加载Python解释器失败，请检查网络后刷新重试。");
+                return false;
+            }
+        }
+        return true;
+    }
+    loadPyodideRuntime();
+
+    // ========== 3. 评分测试用例 ==========
+    const testCases = [
+        { color: "红色", pedestrian: "否", distance: 1, expected_keywords: ["谨慎", "移动"] },
+        { color: "红色", pedestrian: "是", distance: 1, expected_keywords: ["禁止", "停车"] },
+        { color: "红色", pedestrian: "否", distance: 5, expected_keywords: ["禁止", "停车"] },
+        { color: "黄色", pedestrian: "否", distance: 40, expected_keywords: ["减速", "停车"] },
+        { color: "黄色", pedestrian: "否", distance: 20, expected_keywords: ["小心", "通过"] },
+        { color: "绿色", pedestrian: "是", distance: 10, expected_keywords: ["礼让", "行人"] },
+        { color: "绿色", pedestrian: "否", distance: 10, expected_keywords: ["通行", "保持"] }
+    ];
+    let latestScore = 0;
+    let latestDetails = "";
+
+    // 去除代码中的 __main__ 部分（用于自动评分，避免 input 干扰）
+    function stripMainBlock(code) {
+        const lines = code.split('\n');
+        let inMain = false;
+        let mainIndent = -1;
+        const filtered = [];
+        for (let i = 0; i < lines.length; i++) {
+            const line = lines[i];
+            if (!inMain && line.match(/^\s*if\s+__name__\s*==\s*["']__main__["']\s*:/)) {
+                inMain = true;
+                mainIndent = line.search(/\S/);
+                continue;
+            }
+            if (inMain) {
+                const currentIndent = line.search(/\S/);
+                if (currentIndent === -1 || currentIndent <= mainIndent) {
+                    inMain = false;
+                } else {
+                    continue;
+                }
+            }
+            if (!inMain) {
+                filtered.push(line);
+            }
+        }
+        return filtered.join('\n');
+    }
+
+    // 自动评分（只测试 traffic_decision 函数）
+    async function evaluateOnly() {
+        if (!pyodideReady) { alert("解释器未就绪"); return false; }
+        const code = editor.getValue();
+        if (!code.trim()) { alert("请输入代码"); return false; }
+        const outputDiv = document.getElementById('runOutput');
+        outputDiv.innerHTML += "\n📊 正在进行自动评分...\n";
+        try {
+            const cleanCode = stripMainBlock(code);
+            if (!cleanCode.trim()) {
+                outputDiv.innerHTML += "❌ 代码中只有主程序块，没有定义 traffic_decision 函数\n";
+                return false;
+            }
+            await pyodide.runPythonAsync(cleanCode);
+            const func = pyodide.globals.get('traffic_decision');
+            if (!func) {
+                outputDiv.innerHTML += "❌ 未检测到 traffic_decision 函数\n";
+                return false;
+            }
+            let correct = 0;
+            const results = [];
+            for (let tc of testCases) {
+                let output = func(tc.color, tc.pedestrian, tc.distance);
+                let ok = tc.expected_keywords.some(kw => output.toLowerCase().includes(kw.toLowerCase()));
+                if (ok) correct++;
+                results.push({ tc, output, ok });
+            }
+            let score = Math.round((correct / testCases.length) * 100);
+            latestScore = score;
+            let detailHtml = `✅ 通过 ${correct}/${testCases.length} 个测试用例 (得分: ${score})<br>`;
+            for (let r of results) {
+                let icon = r.ok ? "✅" : "❌";
+                detailHtml += `${icon} 灯:${r.tc.color}, 行人:${r.tc.pedestrian}, 距离:${r.tc.distance} → 输出: ${r.output}<br>`;
+            }
+            latestDetails = detailHtml;
+            document.getElementById('scoreDisplay').innerHTML = `评分: ${score}分`;
+            outputDiv.innerHTML += detailHtml;
+            outputDiv.scrollTop = outputDiv.scrollHeight;
+            return true;
+        } catch(e) {
+            outputDiv.innerHTML += `❌ 评分运行错误: ${e}\n`;
+            return false;
+        }
+    }
+
+    // 完整运行（支持 input 弹窗）
+    async function runOnly() {
+        if (!pyodideReady) { alert("解释器未就绪"); return; }
+        const code = editor.getValue();
+        if (!code.trim()) { alert("请输入代码"); return; }
+        const outputDiv = document.getElementById('runOutput');
+        outputDiv.innerHTML = "🏃 正在运行完整程序（支持 input 弹窗）...\n";
+        let output = "";
+        let error = "";
+        const inputPrompt = (promptMsg) => {
+            return prompt(promptMsg) || "";
+        };
+        try {
+            const customInputCode = `
+import builtins
+original_input = builtins.input
+def custom_input(prompt=''):
+    return __input_hook(prompt)
+builtins.input = custom_input
+`;
+            await pyodide.runPythonAsync(customInputCode);
+            pyodide.globals.set("__input_hook", inputPrompt);
+            pyodide.runPython(`
+import sys
+from io import StringIO
+sys.stdout = StringIO()
+sys.stderr = StringIO()
+`);
+            await pyodide.runPythonAsync(code);
+            const stdout = pyodide.runPython("sys.stdout.getvalue()");
+            const stderr = pyodide.runPython("sys.stderr.getvalue()");
+            output = stdout + (stderr ? "\n[stderr]\n" + stderr : "");
+            if (!output.trim()) output = "✅ 程序执行完毕，无输出内容。";
+        } catch (err) {
+            error = err.toString();
+            output = "";
+        } finally {
+            pyodide.runPython(`
+sys.stdout = sys.__stdout__
+sys.stderr = sys.__stderr__
+builtins.input = original_input
+`);
+        }
+        if (error) {
+            outputDiv.innerHTML += `❌ 运行错误:\n${error}\n`;
+        } else {
+            outputDiv.innerHTML += `📟 运行输出:\n${output}\n`;
+        }
+        outputDiv.scrollTop = outputDiv.scrollHeight;
+    }
+
+    document.getElementById('runOnlyBtn').addEventListener('click', runOnly);
+    document.getElementById('scoreOnlyBtn').addEventListener('click', evaluateOnly);
+
+    // 手动同步3D场景按钮
+    document.getElementById('updateSceneBtn').addEventListener('click', async () => {
+        if (!pyodideReady) { alert("请等待解释器就绪"); return; }
+        const code = editor.getValue();
+        if (!code.trim()) { alert("请先编写代码"); return; }
+        const cleanCode = stripMainBlock(code);
+        if (!cleanCode.trim()) { alert("代码中没有有效的函数定义"); return; }
+        await pyodide.runPythonAsync(cleanCode);
+        const func = pyodide.globals.get('traffic_decision');
+        if (!func) { alert("未定义 traffic_decision 函数"); return; }
+        const light = document.getElementById('sceneLight').value;
+        const ped = document.getElementById('scenePedestrian').value;
+        const dist = parseFloat(document.getElementById('sceneDistance').value);
+        const decision = func(light, ped, dist);
+        const hasPed = (ped === "是");
+        if (window.updateScene3D) window.updateScene3D(decision, light, hasPed, dist);
+        const outputDiv = document.getElementById('runOutput');
+        outputDiv.innerHTML += `\n[3D] 手动同步决策: ${decision}\n`;
+        outputDiv.scrollTop = outputDiv.scrollHeight;
+    });
+
+    // ========== 4. 参考答案与模拟器 ==========
+    const REF_CODE = `# 智能交通决策系统 - 分支语句实验 (满分实现)
+def traffic_decision(color, pedestrian, distance):
+    if color == "红色":
+        if distance <= 2 and pedestrian == "否":
+            return "⚠️ 谨慎移动至停止线前停车，注意观察。"
+        else:
+            return "🛑 红灯禁止通行，请在线内停车等候。"
+    elif color == "黄色":
+        if distance > 30:
+            return "⚠️ 黄灯提示，距离停止线较远，建议减速停车。"
+        else:
+            return "🚗 黄灯即将变红，可小心通过路口。"
+    elif color == "绿色":
+        if pedestrian == "是":
+            return "🚶 绿灯礼让行人，请停车让行。"
+        else:
+            return "✅ 绿灯通行，保持安全车速。"
+    else:
+        return "❌ 输入错误，请输入红/黄/绿。"
+
+if __name__ == "__main__":
+    light = input("信号灯颜色(红色/黄色/绿色):")
+    people = input("是否有行人等待(是/否):")
+    dist = float(input("距离停止线(米):"))
+    advice = traffic_decision(light, people, dist)
+    print(f"决策结果: {advice}")`;
+    document.getElementById('refCode').value = REF_CODE;
+    document.getElementById('copyRefBtn').addEventListener('click', () => {
+        navigator.clipboard.writeText(REF_CODE).then(() => alert("✅ 参考代码已复制。"));
+    });
+
+    function runLocalSim(light, pedestrian, distance) {
+        if (light === "红色") return (distance <= 2 && pedestrian === "否") ? "⚠️ 谨慎移动至停止线前停车，注意观察。" : "🛑 红灯禁止通行，请在线内停车等候。";
+        if (light === "黄色") return distance > 30 ? "⚠️ 黄灯提示，距离停止线较远，建议减速停车。" : "🚗 黄灯即将变红，可小心通过路口。";
+        if (light === "绿色") return pedestrian === "是" ? "🚶 绿灯礼让行人，请停车让行。" : "✅ 绿灯通行，保持安全车速。";
+        return "❌ 无效信号";
+    }
+    document.getElementById('simTestBtn').addEventListener('click', () => {
+        const light = document.getElementById('simLight').value;
+        const pedestrian = document.getElementById('simPedestrian').value;
+        const dist = parseFloat(document.getElementById('simDistance').value);
+        const result = runLocalSim(light, pedestrian, dist);
+        document.getElementById('simOutput').innerHTML = `<i class="fas fa-lightbulb"></i> 决策建议：${result}`;
+    });
+
+    const answerHeader = document.getElementById('answerHeader');
+    const answerContent = document.getElementById('answerContent');
+    answerHeader.addEventListener('click', () => {
+        answerContent.classList.toggle('show');
+        answerHeader.style.backgroundColor = answerContent.classList.contains('show') ? "#e2eaf1" : "#eef2f7";
+    });
+
+    // ========== 大模型智能助手 ==========
+    function getExpertResponse(question) {
+        const q = question.toLowerCase();
+        if (q.includes("分支") || q.includes("if") || q.includes("else") || q.includes("elif") || q.includes("条件")) {
+            return "🔁 **分支语句详解**：\n• `if` 条件: 当条件为真时执行代码块。\n• `elif` 可多个，用于多分支。\n• `else` 处理其他情况。\n**交通实验示例**：\n```python\nif color == '红色':\n    print('停车')\nelif color == '黄色':\n    print('减速')\nelse:\n    print('通行')\n```\n嵌套if可处理行人和距离细节。";
+        }
+        if (q.includes("嵌套") || q.includes("内层")) {
+            return "📌 **嵌套if**：在if内部再写if，例如交通场景：红灯时再判断距离是否≤2米。格式：\n```python\nif light == '红色':\n    if distance <= 2:\n        print('谨慎')\n```\n注意缩进一致。";
+        }
+        if (q.includes("交通") || q.includes("实验") || q.includes("决策")) {
+            return "🚦 **交通决策实验核心逻辑**：\n- 红灯：禁止通行，除非距离≤2米且无行人时可微动。\n- 黄灯：距离>30米减速准备停车，否则小心通过。\n- 绿灯：若有行人等待则礼让，否则通行。\n这是if-elif-else嵌套分支的典型应用。";
+        }
+        if (q.includes("条件表达式") || q.includes("三元")) {
+            return "✨ **条件表达式（三元运算符）**：`值1 if 条件 else 值2`\n例如：`message = '停车' if light == '红色' else '通行'`，适合简单分支。";
+        }
+        if (q.includes("错误") || q.includes("bug") || q.includes("调试")) {
+            return "🐛 **常见分支错误**：\n1. 漏写冒号 `:`\n2. 缩进不一致\n3. 比较用 `=` 而不是 `==`\n4. input返回字符串，距离要用 `float()` 转换\n5. 逻辑条件顺序错误。";
+        }
+        return "🤖 我是Python分支专家，可以帮你理解if-else逻辑、交通实验要求、调试方法。请更具体描述你的问题。";
+    }
+
+    function addToChat(text, isUser) {
+        const chatDiv = document.getElementById('chatMessages');
+        const msgDiv = document.createElement('div');
+        msgDiv.className = `message ${isUser ? 'user-msg' : 'ai-msg'}`;
+        msgDiv.innerHTML = isUser ? `<i class="fas fa-user"></i> ${escapeHtml(text)}` : `<i class="fas fa-robot"></i> ${escapeHtml(text)}`;
+        chatDiv.appendChild(msgDiv);
+        chatDiv.scrollTop = chatDiv.scrollHeight;
+    }
+    function sendChatMessage(text) {
+        if (!text.trim()) return;
+        addToChat(text, true);
+        setTimeout(() => addToChat(getExpertResponse(text), false), 200);
+    }
+    const chatInput = document.getElementById('chatInput');
+    const sendChat = document.getElementById('sendChatBtn');
+    sendChat.addEventListener('click', () => { if(chatInput.value.trim()) sendChatMessage(chatInput.value); chatInput.value=''; });
+    chatInput.addEventListener('keypress', e => { if(e.key === 'Enter') sendChat.click(); });
+
+    let chatRecog = null;
+    const chatVoiceBtn = document.getElementById('chatVoiceBtn');
+    if ('webkitSpeechRecognition' in window) {
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        chatRecog = new SpeechRecognition();
+        chatRecog.lang = 'zh-CN';
+        chatRecog.continuous = false;
+        let listeningChat = false;
+        chatVoiceBtn.addEventListener('click', () => {
+            if (listeningChat) return;
+            chatRecog.start();
+            chatVoiceBtn.style.background = "#e67e22";
+            listeningChat = true;
+        });
+        chatRecog.onresult = (e) => {
+            const text = e.results[0][0].transcript;
+            sendChatMessage(text);
+            chatInput.value = '';
+            chatVoiceBtn.style.background = "";
+            listeningChat = false;
+        };
+        chatRecog.onerror = () => { chatVoiceBtn.style.background = ""; listeningChat = false; alert("语音失败"); };
+        chatRecog.onend = () => { if(listeningChat) { chatVoiceBtn.style.background = ""; listeningChat = false; } };
+    } else { chatVoiceBtn.disabled = true; }
+
+    const digitalMsgDiv = document.getElementById('digitalSpeechMsg');
+    const humanInput = document.getElementById('humanInput');
+    const humanSend = document.getElementById('humanSendBtn');
+    function digitalReply(question) {
+        const ans = getExpertResponse(question);
+        digitalMsgDiv.innerHTML = `“ ${ans} ”`;
+        addToChat(`【数字人交小通提问】${question}`, true);
+        addToChat(ans, false);
+        setTimeout(() => {
+            if (digitalMsgDiv.innerHTML !== "“ 同学好！支持语音提问💬，3D场景会实时反馈你的代码~ ”")
+                digitalMsgDiv.innerHTML = "“ 同学好！支持语音提问💬，3D场景会实时反馈你的代码~ ”";
+        }, 8000);
+    }
+    humanSend.addEventListener('click', () => {
+        const q = humanInput.value.trim();
+        if (!q) return;
+        digitalReply(q);
+        humanInput.value = '';
+    });
+    let humanRecognition = null;
+    const humanVoiceBtn = document.getElementById('humanVoiceBtn');
+    if ('webkitSpeechRecognition' in window) {
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        humanRecognition = new SpeechRecognition();
+        humanRecognition.lang = 'zh-CN';
+        let listening = false;
+        humanVoiceBtn.addEventListener('click', () => {
+            if (listening) return;
+            humanRecognition.start();
+            humanVoiceBtn.style.background = "#e67e22";
+            listening = true;
+        });
+        humanRecognition.onresult = (e) => {
+            const text = e.results[0][0].transcript;
+            digitalReply(text);
+            humanInput.value = '';
+            humanVoiceBtn.style.background = "";
+            listening = false;
+        };
+        humanRecognition.onerror = () => { humanVoiceBtn.style.background = ""; listening = false; alert("语音失败"); };
+        humanRecognition.onend = () => { if(listening) { humanVoiceBtn.style.background = ""; listening = false; } };
+    } else { humanVoiceBtn.disabled = true; }
+
+    document.getElementById('greetBtn').addEventListener('click', () => {
+        const greetings = ["🎤 试试语音提问！我可以帮你解答分支语句难题。","🚦 交通模拟器可以帮助你快速验证分支逻辑。","📄 报告支持多种格式。","💡 代码编辑器支持智能提示！"];
+        const randomIdx = Math.floor(Math.random() * greetings.length);
+        digitalMsgDiv.innerHTML = `“ ${greetings[randomIdx]} ”`;
+        setTimeout(() => digitalMsgDiv.innerHTML = "“ 同学好！支持语音提问💬，3D场景会实时反馈你的代码~ ”", 5000);
+    });
+
+    function getFullReportContent() {
+        const sid = document.getElementById('studentId').value.trim() || "未填学号";
+        const sname = document.getElementById('studentName').value.trim() || "未填姓名";
+        const code = editor.getValue();
+        const now = new Date();
+        const dateStr = now.toLocaleString();
+        const scoreText = (latestScore !== undefined) ? `评分：${latestScore}分 (满分100)\n${latestDetails.replace(/<br>/g, '\n')}` : "未运行评分，请先评分。";
+        const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Python实验报告_${sid}_${sname}</title><style>body{font-family:Calibri;margin:2cm;}pre{background:#eee;padding:12px;}</style></head><body><h1>计算机技术基础 Python 实验报告</h1><p>学号：${escapeHtml(sid)}</p><p>姓名：${escapeHtml(sname)}</p><p>提交时间：${dateStr}</p><h2>实验代码</h2><pre>${escapeHtml(code)}</pre><h2>自动评分结果</h2><pre>${escapeHtml(scoreText)}</pre><p>实验小结：掌握分支语句及交通决策逻辑。</p></body></html>`;
+        const text = `Python实验报告\n学号：${sid}\n姓名：${sname}\n时间：${dateStr}\n\n=====代码=====\n${code}\n\n=====评分=====\n${scoreText}\n\n小结：熟练运用分支语句。`;
+        return { html, text };
+    }
+    document.getElementById('submitReportBtn').addEventListener('click', () => {
+        const format = document.getElementById('reportFormat').value;
+        let expNum = document.getElementById('expNumber').value;
+        expNum = expNum ? parseInt(expNum) : 3;
+        const sid = document.getElementById('studentId').value.trim();
+        const sname = document.getElementById('studentName').value.trim();
+        if (!sid || !sname) { alert("请填写学号和姓名"); return; }
+        const baseName = `${sid}${sname}${expNum}`;
+        const { html, text } = getFullReportContent();
+        if (format === 'pdf') {
+            const win = window.open();
+            win.document.write(html);
+            win.document.close();
+            win.print();
+            setTimeout(() => alert("请在打印窗口选择「另存为PDF」"), 500);
+        } else if (format === 'txt') {
+            const blob = new Blob([text], {type: 'text/plain;charset=utf-8'});
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = `${baseName}.txt`;
+            link.click();
+            URL.revokeObjectURL(link.href);
+        } else {
+            const blob = new Blob([html], {type: 'application/msword'});
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = `${baseName}.doc`;
+            link.click();
+            URL.revokeObjectURL(link.href);
+            alert("Word报告已下载，若打开提示安全警告请右键属性解除锁定。");
+        }
+    });
+
+    function escapeHtml(str) {
+        return str.replace(/[&<>]/g, function(m) {
+            if (m === '&') return '&amp;';
+            if (m === '<') return '&lt;';
+            if (m === '>') return '&gt;';
+            return m;
+        });
+    }
+</script>
+</body>
+</html>

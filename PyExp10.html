@@ -1,0 +1,947 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>新形态数字教学：Python实验十 · 继承与多态（电动交通工具） + Agent智能体</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700&display=swap" rel="stylesheet">
+    <!-- CodeMirror -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/6.65.7/codemirror.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/6.65.7/theme/material-darker.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/6.65.7/codemirror.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/6.65.7/mode/python/python.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/6.65.7/addon/edit/closebrackets.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/6.65.7/addon/hint/show-hint.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/6.65.7/addon/hint/python-hint.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/6.65.7/addon/hint/show-hint.min.css">
+    <!-- Pyodide -->
+    <script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background: linear-gradient(145deg, #f0f4fa 0%, #e9eef5 100%);
+            font-family: 'Inter', sans-serif;
+            padding: 30px 40px 60px;
+            color: #1e2a3e;
+        }
+        .dashboard { max-width: 1600px; margin: 0 auto; }
+        .title-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            margin-bottom: 30px;
+            gap: 20px;
+        }
+        .title-bar h1 { font-size: 1.8rem; background: linear-gradient(135deg, #0b4c6e, #2092c2); background-clip: text; -webkit-background-clip: text; color: transparent; }
+        .report-actions {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            background: rgba(255,255,245,0.8);
+            backdrop-filter: blur(4px);
+            padding: 8px 20px;
+            border-radius: 60px;
+        }
+        .format-select, .exp-num-input { padding: 8px 14px; border-radius: 40px; border: 1px solid #bfd9f0; background: white; }
+        .exp-num-input { width: 70px; text-align: center; }
+        .btn-submit { background: linear-gradient(135deg, #1a5f7a, #0e4a63); border: none; padding: 8px 24px; border-radius: 40px; color: white; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; transition: 0.2s; }
+        .btn-submit:hover { transform: translateY(-2px); background: #227a9c; }
+        .two-columns { display: flex; gap: 32px; flex-wrap: wrap; margin-top: 20px; }
+        .left-lab { flex: 1.5; min-width: 420px; }
+        .right-digital { flex: 1; min-width: 300px; display: flex; flex-direction: column; gap: 28px; }
+        .card {
+            background: rgba(255,255,255,0.85);
+            backdrop-filter: blur(2px);
+            border-radius: 32px;
+            box-shadow: 0 20px 35px -12px rgba(0,0,0,0.1);
+            padding: 24px 28px;
+            border: 1px solid rgba(255,255,255,0.6);
+        }
+        .card h2 { font-size: 1.5rem; font-weight: 600; background: linear-gradient(135deg, #1e4663, #0f2e46); background-clip: text; -webkit-background-clip: text; color: transparent; margin-bottom: 16px; border-left: 5px solid #2c9cd4; padding-left: 16px; }
+        .exp-text, .req-text { background: #f8fafd; padding: 16px 20px; border-radius: 24px; margin-bottom: 20px; border: 1px solid #e2edf7; line-height: 1.5; }
+        .input-group { margin-bottom: 20px; }
+        .input-group label { font-weight: 600; display: block; margin-bottom: 6px; color: #1f6392; }
+        .input-group input { width: 100%; padding: 12px 16px; border-radius: 28px; border: 1.5px solid #cfdfed; background: white; }
+        .cm-editor { border-radius: 28px; overflow: hidden; border: 1.5px solid #cfdfed; font-size: 14px; }
+        .run-area {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            margin-top: 16px;
+            flex-wrap: wrap;
+        }
+        .interpreter-select {
+            padding: 6px 12px;
+            border-radius: 40px;
+            border: 1px solid #bfd9f0;
+            background: white;
+            font-weight: 500;
+        }
+        .run-btn {
+            background: #2c9cd4;
+            border: none;
+            padding: 8px 20px;
+            border-radius: 40px;
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.9rem;
+        }
+        .score-btn { background: #3a7b4b; }
+        .score-area { background: #1e2a36; color: #ffd966; padding: 6px 14px; border-radius: 28px; font-weight: bold; margin-left: 5px; }
+        .console-output {
+            background: #1e2a36;
+            color: #c3e88d;
+            padding: 12px 16px;
+            border-radius: 24px;
+            font-family: monospace;
+            margin-top: 15px;
+            font-size: 0.85rem;
+            white-space: pre-wrap;
+            max-height: 250px;
+            overflow-y: auto;
+        }
+        .collapsible {
+            background-color: #eef2f7;
+            border-radius: 28px;
+            padding: 12px 20px;
+            cursor: pointer;
+            font-weight: 600;
+            margin: 10px 0;
+            transition: 0.2s;
+        }
+        .collapsible:hover { background-color: #e2eaf1; }
+        .answer-content { display: none; margin-top: 16px; }
+        .answer-content.show { display: block; }
+        .sim-row { display: flex; gap: 15px; flex-wrap: wrap; margin-bottom: 12px; align-items: center; }
+        .sim-row label { width: 100px; font-weight: 500; }
+        .sim-output { background: #1e2a36; color: #c3e88d; padding: 12px; border-radius: 20px; margin-top: 12px; }
+        .digital-human { background: linear-gradient(125deg, #ffffff, #f2f9ff); text-align: center; }
+        .avatar-icon { font-size: 5rem; color: #2c9cd4; animation: gentleFloat 3s ease-in-out infinite; }
+        @keyframes gentleFloat { 0% { transform: translateY(0px); } 50% { transform: translateY(-6px); } 100% { transform: translateY(0px); } }
+        .digital-name { font-size: 1.5rem; font-weight: 700; margin: 12px 0; background: linear-gradient(135deg, #135b7c, #2b95c4); background-clip: text; -webkit-background-clip: text; color: transparent; }
+        .speech-bubble { background: #eef3fc; border-radius: 26px; padding: 12px; margin: 16px 0; font-style: italic; }
+        .human-input-area { display: flex; gap: 10px; }
+        .human-input-area input { flex: 1; padding: 10px; border-radius: 40px; border: 1px solid #bdd8ec; background: white; }
+        .human-input-area button { background: #1e6f96; width: 44px; border-radius: 44px; color: white; cursor: pointer; }
+        .chat-window { background: white; border-radius: 36px; display: flex; flex-direction: column; height: 460px; overflow: hidden; }
+        .chat-header { background: linear-gradient(90deg, #1b5e7e, #2580aa); padding: 14px; color: white; font-weight: 700; }
+        .chat-messages { flex: 1; padding: 16px; overflow-y: auto; background: #f7fafd; display: flex; flex-direction: column; gap: 10px; }
+        .message { max-width: 85%; padding: 8px 14px; border-radius: 20px; font-size: 0.85rem; white-space: pre-wrap; }
+        .user-msg { align-self: flex-end; background: #d9effb; }
+        .ai-msg { align-self: flex-start; background: white; border: 1px solid #cde0ed; }
+        .chat-input-area { display: flex; padding: 12px; gap: 10px; border-top: 1px solid #e2edf5; }
+        .chat-input-area input { flex: 1; padding: 10px; border-radius: 40px; border: 1px solid #bdd8ec; }
+        .chat-input-area button { background: #1e6f96; width: 42px; border-radius: 42px; color: white; cursor: pointer; }
+        .agent-buttons {
+            display: flex;
+            gap: 12px;
+            margin-top: 12px;
+            flex-wrap: wrap;
+        }
+        .agent-btn {
+            background: #6c5ce7;
+            border: none;
+            padding: 6px 14px;
+            border-radius: 40px;
+            color: white;
+            font-size: 0.8rem;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .agent-btn i { font-size: 0.8rem; }
+        .footer-note { text-align: center; margin-top: 30px; font-size: 0.75rem; color: #5d7f9a; }
+        .status-indicator { font-size: 0.8rem; color: #2c9cd4; margin-left: 10px; }
+        @media (max-width: 1000px) { body { padding: 20px; } .title-bar { flex-direction: column; align-items: stretch; } .report-actions { justify-content: center; } }
+        .code-block { background: #1e2a36; color: #c3e88d; padding: 8px; border-radius: 12px; font-family: monospace; margin: 8px 0; white-space: pre-wrap; }
+    </style>
+</head>
+<body>
+<div class="dashboard">
+    <div class="title-bar">
+        <h1><i class="fas fa-code-branch"></i> 计算机技术基础 Python · 实验十 继承与多态（电动交通工具）</h1>
+        <div class="report-actions">
+            <span>实验序号</span>
+            <input type="number" id="expNumber" class="exp-num-input" value="10" min="1">
+            <select id="reportFormat" class="format-select">
+                <option value="doc">📄 Word (.doc)</option>
+                <option value="txt">📝 纯文本 (.txt)</option>
+                <option value="pdf">🖨️ PDF (打印保存)</option>
+            </select>
+            <button class="btn-submit" id="submitReportBtn"><i class="fas fa-save"></i> 保存报告</button>
+        </div>
+    </div>
+
+    <div class="two-columns">
+        <div class="left-lab">
+            <div class="card">
+                <h2><i class="fas fa-bullseye"></i> 实验目的</h2>
+                <div class="exp-text">
+                    <i class="fas fa-check-circle" style="color:#2c9cd4; margin-right: 8px;"></i> 1. 理解继承的概念，掌握子类继承父类的语法和方法重写。<br>
+                    <i class="fas fa-check-circle" style="color:#2c9cd4; margin-right: 8px;"></i> 2. 熟练使用 `super()` 调用父类方法，扩展子类功能。<br>
+                    <i class="fas fa-check-circle" style="color:#2c9cd4; margin-right: 8px;"></i> 3. 理解多态：同一方法在不同子类中有不同实现，提高代码灵活性。<br>
+                    <i class="fas fa-check-circle" style="color:#2c9cd4; margin-right: 8px;"></i> 4. 通过电动交通工具案例综合应用继承与多态。
+                </div>
+                <h2><i class="fas fa-charging-station"></i> 实验要求 · 电动交通工具继承体系</h2>
+                <div class="req-text">
+                    <p>🔌 <strong>交通场景设计：</strong>构建一个电动交通工具类体系，包含基类 `ElectricVehicle` 及三个子类 `ElectricBike`（电动自行车）、`ElectricCar`（电动汽车）、`ElectricScooter`（电动滑板车）。具体要求如下：</p>
+                    <ul style="margin-left: 24px; margin-top: 10px; margin-bottom: 10px;">
+                        <li><strong>基类 `ElectricVehicle`</strong>：<br>
+                            &nbsp;&nbsp;• 属性：`brand`（品牌）、`battery_capacity`（电池容量kWh）、`charge_level`（当前电量百分比0-100）；<br>
+                            &nbsp;&nbsp;• 方法：`__init__` 初始化属性；`charge(self, hours)` 充电（每小时增加20%电量，不超过100）；`drive(self, distance)` 抽象方法（在子类中具体实现）；`show_info(self)` 显示基本信息。<br>
+                        </li>
+                        <li><strong>子类 `ElectricBike`</strong>：<br>
+                            &nbsp;&nbsp;• 新增属性 `has_basket`（是否有车篮）；<br>
+                            &nbsp;&nbsp;• 重写 `drive(self, distance)`：每公里消耗1%电量，若电量不足则显示无法骑行。<br>
+                        </li>
+                        <li><strong>子类 `ElectricCar`</strong>：<br>
+                            &nbsp;&nbsp;• 新增属性 `seats`（座位数）；<br>
+                            &nbsp;&nbsp;• 重写 `drive(self, distance)`：每公里消耗2%电量，若电量不足则显示无法行驶。<br>
+                        </li>
+                        <li><strong>子类 `ElectricScooter`</strong>：<br>
+                            &nbsp;&nbsp;• 新增属性 `foldable`（是否可折叠）；<br>
+                            &nbsp;&nbsp;• 重写 `drive(self, distance)`：每公里消耗0.5%电量，若电量不足则显示无法滑行。<br>
+                        </li>
+                    </ul>
+                    <p>📌 编写主程序演示多态：创建一个列表包含不同类型的车辆，循环调用 `drive` 和 `show_info` 方法，观察不同行为。</p>
+                </div>
+                <div class="input-group"><label>学号</label><input type="text" id="studentId" placeholder="202411001" value="202411001"></div>
+                <div class="input-group"><label>姓名</label><input type="text" id="studentName" placeholder="张明远" value="张明远"></div>
+                <div class="input-group">
+                    <label>✍️ Python 代码编辑器 (智能提示 + 语法高亮)</label>
+                    <textarea id="codeEditor" style="display: none;"></textarea>
+                    <div id="editorContainer"></div>
+                    <div class="run-area">
+                        <select id="interpreterSelect" class="interpreter-select">
+                            <option value="pyodide">🐍 Pyodide (浏览器内 Python 3.11)</option>
+                        </select>
+                        <button id="runOnlyBtn" class="run-btn"><i class="fas fa-play"></i> 运行代码 (支持input)</button>
+                        <button id="scoreOnlyBtn" class="run-btn score-btn"><i class="fas fa-star"></i> 评分</button>
+                        <span id="scoreDisplay" class="score-area">评分: --</span>
+                        <span id="pyodideStatus" class="status-indicator">⚙️ 加载解释器中...</span>
+                    </div>
+                    <div id="runOutput" class="console-output">等待操作...</div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div id="answerHeader" class="collapsible"><i class="fas fa-lightbulb"></i> 📘 实验参考答案 & 模拟器 (点击展开)</div>
+                <div id="answerContent" class="answer-content">
+                    <div class="input-group">
+                        <label><i class="fas fa-code"></i> 参考代码 (符合实验要求)</label>
+                        <textarea id="refCode" rows="18" class="code-area" readonly style="background:#2d3e4e; width:100%; border-radius:24px; padding:12px; color:white;"></textarea>
+                        <button id="copyRefBtn" class="run-btn" style="background:#3a7b4b; margin-top:8px;"><i class="fas fa-copy"></i> 一键复制参考答案</button>
+                    </div>
+                    <hr style="margin:16px 0">
+                    <div><strong>🚀 快速模拟器</strong> (测试不同车型的驾驶耗电)</div>
+                    <div class="sim-row"><label>车型：</label>
+                        <select id="simType">
+                            <option value="bike">电动自行车</option>
+                            <option value="car">电动汽车</option>
+                            <option value="scooter">电动滑板车</option>
+                        </select>
+                    </div>
+                    <div class="sim-row"><label>初始电量(%):</label><input type="number" id="simCharge" value="60" min="0" max="100" style="width:80px;"></div>
+                    <div class="sim-row"><label>行驶距离(km):</label><input type="number" id="simDist" value="10" step="5" style="width:80px;"></div>
+                    <button id="simTestBtn" class="run-btn" style="background:#2c9cd4;"><i class="fas fa-vial"></i> 模拟行驶</button>
+                    <div id="simOutput" class="sim-output">点击模拟，显示行驶结果</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="right-digital">
+            <div class="card digital-human">
+                <div class="avatar-icon"><i class="fas fa-robot"></i></div>
+                <div class="digital-name">🤖 智能助教 · 交小通</div>
+                <div id="digitalSpeechMsg" class="speech-bubble">“ 同学好！实验十学习继承与多态，电动交通工具案例，有疑问随时问我~ ”</div>
+                <div class="human-input-area">
+                    <input type="text" id="humanInput" placeholder="输入问题... 或点击🎤语音提问">
+                    <button id="humanSendBtn"><i class="fas fa-paper-plane"></i></button>
+                    <button id="humanVoiceBtn" class="mic-small"><i class="fas fa-microphone"></i></button>
+                </div>
+                <button id="greetBtn" style="background:none; border:1px solid #b8d4ec; border-radius:40px; padding:6px 14px; margin-top:16px;"><i class="fas fa-hand-peace"></i> 打个招呼</button>
+            </div>
+            <div class="chat-window">
+                <div class="chat-header"><i class="fas fa-brain"></i> 大模型教学助手 <span style="font-size:0.7rem;">语音/文本</span></div>
+                <div class="chat-messages" id="chatMessages">
+                    <div class="message ai-msg">✨ 你好！我是Python面向对象专家，可以帮你理解继承、方法重写、super()、多态等概念。</div>
+                </div>
+                <div class="chat-input-area">
+                    <input type="text" id="chatInput" placeholder="输入OOP继承相关问题...">
+                    <button id="sendChatBtn"><i class="fas fa-paper-plane"></i></button>
+                    <button id="chatVoiceBtn"><i class="fas fa-microphone"></i></button>
+                </div>
+                <div class="agent-buttons">
+                    <button id="analyzeCodeBtn" class="agent-btn"><i class="fas fa-search"></i> 代码智能分析Agent</button>
+                    <button id="guideStepBtn" class="agent-btn"><i class="fas fa-tasks"></i> 实验步骤引导Agent</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="footer-note">
+        💡 【Agent智能体】点击“代码智能分析Agent”自动检查代码中的错误与风格问题，并推荐拓展练习。点击“实验步骤引导Agent”获取本次实验的关键步骤提示。
+    </div>
+</div>
+
+<script type="text/javascript">
+    // ========== 1. 初始化 CodeMirror 编辑器 ==========
+    let editor = null;
+    function initEditor() {
+        const initialCode = `# 电动交通工具继承体系 - 继承与多态练习
+class ElectricVehicle:
+    def __init__(self, brand, battery_capacity, charge_level=100):
+        self.brand = brand
+        self.battery_capacity = battery_capacity  # kWh
+        self.charge_level = max(0, min(100, charge_level))
+    
+    def charge(self, hours):
+        increase = hours * 20
+        self.charge_level = min(100, self.charge_level + increase)
+        print(f"充电{hours}小时，电量升至{self.charge_level}%")
+    
+    def drive(self, distance):
+        # 抽象方法，子类必须重写
+        raise NotImplementedError("子类必须实现drive方法")
+    
+    def show_info(self):
+        return f"{self.brand}，电池容量{self.battery_capacity}kWh，当前电量{self.charge_level}%"
+
+class ElectricBike(ElectricVehicle):
+    def __init__(self, brand, battery_capacity, has_basket, charge_level=100):
+        super().__init__(brand, battery_capacity, charge_level)
+        self.has_basket = has_basket
+    
+    def drive(self, distance):
+        need = distance * 1  # 每公里耗1%
+        if self.charge_level >= need:
+            self.charge_level -= need
+            print(f"电动自行车骑行{distance}公里，剩余电量{self.charge_level}%")
+        else:
+            print(f"电量不足，无法骑行{distance}公里")
+    
+    def show_info(self):
+        basket = "有车篮" if self.has_basket else "无车篮"
+        return f"电动自行车({basket})：" + super().show_info()
+
+class ElectricCar(ElectricVehicle):
+    def __init__(self, brand, battery_capacity, seats, charge_level=100):
+        super().__init__(brand, battery_capacity, charge_level)
+        self.seats = seats
+    
+    def drive(self, distance):
+        need = distance * 2  # 每公里耗2%
+        if self.charge_level >= need:
+            self.charge_level -= need
+            print(f"电动汽车行驶{distance}公里，剩余电量{self.charge_level}%")
+        else:
+            print(f"电量不足，无法行驶{distance}公里")
+    
+    def show_info(self):
+        return f"电动汽车({self.seats}座)：" + super().show_info()
+
+class ElectricScooter(ElectricVehicle):
+    def __init__(self, brand, battery_capacity, foldable, charge_level=100):
+        super().__init__(brand, battery_capacity, charge_level)
+        self.foldable = foldable
+    
+    def drive(self, distance):
+        need = distance * 0.5
+        if self.charge_level >= need:
+            self.charge_level -= need
+            print(f"电动滑板车滑行{distance}公里，剩余电量{self.charge_level}%")
+        else:
+            print(f"电量不足，无法滑行{distance}公里")
+    
+    def show_info(self):
+        fold = "可折叠" if self.foldable else "不可折叠"
+        return f"电动滑板车({fold})：" + super().show_info()
+
+# 多态演示
+if __name__ == "__main__":
+    vehicles = [
+        ElectricBike("雅迪", 0.8, True, 80),
+        ElectricCar("比亚迪", 60, 5, 70),
+        ElectricScooter("小米", 0.3, True, 90)
+    ]
+    for v in vehicles:
+        print(v.show_info())
+        v.drive(15)
+        print("---")`;
+        editor = CodeMirror(document.getElementById('editorContainer'), {
+            value: initialCode,
+            mode: "python",
+            theme: "material-darker",
+            lineNumbers: true,
+            indentUnit: 4,
+            autoCloseBrackets: true,
+            extraKeys: {"Ctrl-Space": "autocomplete"},
+            hintOptions: { completeSingle: false }
+        });
+        editor.setSize("100%", 350);
+    }
+    initEditor();
+
+    // ========== 2. Pyodide 加载与运行 ==========
+    let pyodideReady = false;
+    let pyodide = null;
+    const statusSpan = document.getElementById('pyodideStatus');
+    async function loadPyodideRuntime() {
+        if (!pyodideReady) {
+            statusSpan.innerHTML = "📥 加载 Python 运行时 (约7MB) 请稍候...";
+            try {
+                pyodide = await loadPyodide({ indexURL: "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/" });
+                pyodideReady = true;
+                statusSpan.innerHTML = "✅ 解释器就绪";
+                await pyodide.runPythonAsync(`import sys, builtins`);
+            } catch (err) {
+                statusSpan.innerHTML = "❌ 加载失败";
+                console.error(err);
+                alert("加载Python解释器失败，请刷新重试。");
+                return false;
+            }
+        }
+        return true;
+    }
+    loadPyodideRuntime();
+
+    // ========== 3. 评分测试用例 ==========
+    let latestScore = 0;
+    let latestDetails = "";
+
+    function stripMainBlock(code) {
+        const lines = code.split('\n');
+        let inMain = false;
+        let mainIndent = -1;
+        const filtered = [];
+        for (let line of lines) {
+            if (!inMain && line.match(/^\s*if\s+__name__\s*==\s*["']__main__["']\s*:/)) {
+                inMain = true;
+                mainIndent = line.search(/\S/);
+                continue;
+            }
+            if (inMain) {
+                const currentIndent = line.search(/\S/);
+                if (currentIndent === -1 || currentIndent <= mainIndent) inMain = false;
+                else continue;
+            }
+            if (!inMain) filtered.push(line);
+        }
+        return filtered.join('\n');
+    }
+
+    async function evaluateOnly() {
+        if (!pyodideReady) { alert("解释器未就绪"); return false; }
+        const code = editor.getValue();
+        if (!code.trim()) { alert("请输入代码"); return false; }
+        const outputDiv = document.getElementById('runOutput');
+        outputDiv.innerHTML += "\n📊 正在进行自动评分...\n";
+        try {
+            const cleanCode = stripMainBlock(code);
+            await pyodide.runPythonAsync(cleanCode);
+            let correct = 0;
+            let errors = [];
+            
+            const baseClass = pyodide.globals.get('ElectricVehicle');
+            const bikeClass = pyodide.globals.get('ElectricBike');
+            const carClass = pyodide.globals.get('ElectricCar');
+            const scooterClass = pyodide.globals.get('ElectricScooter');
+            if (!baseClass) errors.push("未定义 ElectricVehicle 基类");
+            else correct++;
+            if (!bikeClass) errors.push("未定义 ElectricBike 子类");
+            else correct++;
+            if (!carClass) errors.push("未定义 ElectricCar 子类");
+            else correct++;
+            if (!scooterClass) errors.push("未定义 ElectricScooter 子类");
+            else correct++;
+            
+            if (bikeClass) {
+                let bike = bikeClass("Test", 0.5, true, 60);
+                bike.drive(10);
+                if (bike.charge_level === 50) correct++;
+                else errors.push("ElectricBike drive 耗电计算错误");
+            }
+            if (carClass) {
+                let car = carClass("TestCar", 50, 5, 70);
+                car.drive(10);
+                if (car.charge_level === 50) correct++;
+                else errors.push("ElectricCar drive 耗电计算错误");
+            }
+            if (scooterClass) {
+                let scooter = scooterClass("TestScooter", 0.3, true, 80);
+                scooter.drive(10);
+                if (Math.abs(scooter.charge_level - 75) < 0.1) correct++;
+                else errors.push("ElectricScooter drive 耗电计算错误");
+            }
+            
+            let totalTests = 7;
+            let score = Math.round((correct / totalTests) * 100);
+            latestScore = score;
+            let detailHtml = `✅ 通过 ${correct}/${totalTests} 个测试项 (得分: ${score})<br>`;
+            for (let err of errors.slice(0,7)) detailHtml += `❌ ${err}<br>`;
+            latestDetails = detailHtml;
+            document.getElementById('scoreDisplay').innerHTML = `评分: ${score}分`;
+            outputDiv.innerHTML += detailHtml;
+            outputDiv.scrollTop = outputDiv.scrollHeight;
+            return true;
+        } catch(e) {
+            outputDiv.innerHTML += `❌ 评分错误: ${e}\n`;
+            return false;
+        }
+    }
+
+    async function runOnly() {
+        if (!pyodideReady) { alert("解释器未就绪"); return; }
+        const code = editor.getValue();
+        if (!code.trim()) { alert("请输入代码"); return; }
+        const outputDiv = document.getElementById('runOutput');
+        outputDiv.innerHTML = "🏃 正在运行完整程序（支持 input 弹窗）...\n";
+        let output = "", error = "";
+        const inputPrompt = (msg) => prompt(msg) || "";
+        try {
+            await pyodide.runPythonAsync(`
+import builtins
+original_input = builtins.input
+def custom_input(prompt=''):
+    return __input_hook(prompt)
+builtins.input = custom_input
+`);
+            pyodide.globals.set("__input_hook", inputPrompt);
+            pyodide.runPython(`
+import sys
+from io import StringIO
+sys.stdout = StringIO()
+sys.stderr = StringIO()
+`);
+            await pyodide.runPythonAsync(code);
+            const stdout = pyodide.runPython("sys.stdout.getvalue()");
+            const stderr = pyodide.runPython("sys.stderr.getvalue()");
+            output = stdout + (stderr ? "\n[stderr]\n" + stderr : "");
+            if (!output.trim()) output = "✅ 程序执行完毕，无输出内容。";
+        } catch (err) {
+            error = err.toString();
+        } finally {
+            pyodide.runPython(`
+sys.stdout = sys.__stdout__
+sys.stderr = sys.__stderr__
+builtins.input = original_input
+`);
+        }
+        if (error) outputDiv.innerHTML += `❌ 运行错误:\n${error}\n`;
+        else outputDiv.innerHTML += `📟 运行输出:\n${output}\n`;
+        outputDiv.scrollTop = outputDiv.scrollHeight;
+    }
+
+    document.getElementById('runOnlyBtn').addEventListener('click', runOnly);
+    document.getElementById('scoreOnlyBtn').addEventListener('click', evaluateOnly);
+
+    // ========== 4. 参考答案与本地模拟器 ==========
+    const REF_CODE = `# 电动交通工具继承体系 - 继承与多态练习 (满分实现)
+class ElectricVehicle:
+    def __init__(self, brand, battery_capacity, charge_level=100):
+        self.brand = brand
+        self.battery_capacity = battery_capacity
+        self.charge_level = max(0, min(100, charge_level))
+    
+    def charge(self, hours):
+        increase = hours * 20
+        self.charge_level = min(100, self.charge_level + increase)
+        print(f"充电{hours}小时，电量升至{self.charge_level}%")
+    
+    def drive(self, distance):
+        raise NotImplementedError("子类必须实现drive方法")
+    
+    def show_info(self):
+        return f"{self.brand}，电池容量{self.battery_capacity}kWh，当前电量{self.charge_level}%"
+
+class ElectricBike(ElectricVehicle):
+    def __init__(self, brand, battery_capacity, has_basket, charge_level=100):
+        super().__init__(brand, battery_capacity, charge_level)
+        self.has_basket = has_basket
+    
+    def drive(self, distance):
+        need = distance * 1
+        if self.charge_level >= need:
+            self.charge_level -= need
+            print(f"电动自行车骑行{distance}公里，剩余电量{self.charge_level}%")
+        else:
+            print(f"电量不足，无法骑行{distance}公里")
+    
+    def show_info(self):
+        basket = "有车篮" if self.has_basket else "无车篮"
+        return f"电动自行车({basket})：" + super().show_info()
+
+class ElectricCar(ElectricVehicle):
+    def __init__(self, brand, battery_capacity, seats, charge_level=100):
+        super().__init__(brand, battery_capacity, charge_level)
+        self.seats = seats
+    
+    def drive(self, distance):
+        need = distance * 2
+        if self.charge_level >= need:
+            self.charge_level -= need
+            print(f"电动汽车行驶{distance}公里，剩余电量{self.charge_level}%")
+        else:
+            print(f"电量不足，无法行驶{distance}公里")
+    
+    def show_info(self):
+        return f"电动汽车({self.seats}座)：" + super().show_info()
+
+class ElectricScooter(ElectricVehicle):
+    def __init__(self, brand, battery_capacity, foldable, charge_level=100):
+        super().__init__(brand, battery_capacity, charge_level)
+        self.foldable = foldable
+    
+    def drive(self, distance):
+        need = distance * 0.5
+        if self.charge_level >= need:
+            self.charge_level -= need
+            print(f"电动滑板车滑行{distance}公里，剩余电量{self.charge_level}%")
+        else:
+            print(f"电量不足，无法滑行{distance}公里")
+    
+    def show_info(self):
+        fold = "可折叠" if self.foldable else "不可折叠"
+        return f"电动滑板车({fold})：" + super().show_info()
+
+if __name__ == "__main__":
+    vehicles = [
+        ElectricBike("雅迪", 0.8, True, 80),
+        ElectricCar("比亚迪", 60, 5, 70),
+        ElectricScooter("小米", 0.3, True, 90)
+    ]
+    for v in vehicles:
+        print(v.show_info())
+        v.drive(15)
+        print("---")`;
+    document.getElementById('refCode').value = REF_CODE;
+    document.getElementById('copyRefBtn').addEventListener('click', () => {
+        navigator.clipboard.writeText(REF_CODE).then(() => alert("✅ 参考代码已复制。"));
+    });
+
+    function localSimulate(type, charge, distance) {
+        let need = 0;
+        let vehicleName = "";
+        if (type === "bike") { need = distance; vehicleName = "电动自行车"; }
+        else if (type === "car") { need = distance * 2; vehicleName = "电动汽车"; }
+        else { need = distance * 0.5; vehicleName = "电动滑板车"; }
+        if (charge >= need) {
+            let remaining = charge - need;
+            return `${vehicleName}行驶${distance}公里，消耗${need}%电量，剩余${remaining}%电量。`;
+        } else {
+            return `${vehicleName}电量不足，需要${need}%电量，当前仅${charge}%，无法行驶。`;
+        }
+    }
+    document.getElementById('simTestBtn').addEventListener('click', () => {
+        const type = document.getElementById('simType').value;
+        const charge = parseFloat(document.getElementById('simCharge').value);
+        const distance = parseFloat(document.getElementById('simDist').value);
+        const result = localSimulate(type, charge, distance);
+        document.getElementById('simOutput').innerHTML = `<i class="fas fa-lightbulb"></i> ${result}`;
+    });
+
+    // 折叠面板
+    const answerHeader = document.getElementById('answerHeader');
+    const answerContent = document.getElementById('answerContent');
+    answerHeader.addEventListener('click', () => {
+        answerContent.classList.toggle('show');
+        answerHeader.style.backgroundColor = answerContent.classList.contains('show') ? "#e2eaf1" : "#eef2f7";
+    });
+
+    // ========== Agent 智能体实现 ==========
+    // 代码智能分析Agent
+    function analyzeCodeAgent(code) {
+        const lines = code.split('\n');
+        let suggestions = [];
+        let hasMain = false;
+        let classDefinitions = [];
+        let methodDefinitions = [];
+        
+        // 检查是否包含主程序入口
+        if (code.includes('if __name__ == "__main__":')) hasMain = true;
+        else suggestions.push("🔍 未检测到 `if __name__ == \"__main__\":` 入口，建议添加该语句以支持模块导入和独立运行。");
+        
+        // 检查类定义
+        for (let line of lines) {
+            if (line.trim().startsWith('class ')) {
+                let className = line.trim().split(' ')[1].split('(')[0];
+                classDefinitions.push(className);
+            }
+            if (line.trim().startsWith('def ')) {
+                let methodName = line.trim().split(' ')[1].split('(')[0];
+                methodDefinitions.push(methodName);
+            }
+        }
+        
+        if (classDefinitions.length === 0) suggestions.push("⚠️ 未发现任何类定义。本实验要求定义 ElectricVehicle 基类及其子类。");
+        else {
+            if (!classDefinitions.includes('ElectricVehicle')) suggestions.push("❌ 缺少基类 `ElectricVehicle`。");
+            if (!classDefinitions.includes('ElectricBike')) suggestions.push("❌ 缺少子类 `ElectricBike`。");
+            if (!classDefinitions.includes('ElectricCar')) suggestions.push("❌ 缺少子类 `ElectricCar`。");
+            if (!classDefinitions.includes('ElectricScooter')) suggestions.push("❌ 缺少子类 `ElectricScooter`。");
+        }
+        
+        // 检查方法重写
+        if (code.includes('def drive') && !code.includes('raise NotImplementedError')) {
+            // 正常
+        } else if (classDefinitions.length > 0) {
+            suggestions.push("⚙️ 子类需要重写 `drive` 方法，并实现具体的耗电逻辑（不要抛出 NotImplementedError）。");
+        }
+        
+        // 检查 super 调用
+        if (classDefinitions.length > 0 && !code.includes('super().__init__')) {
+            suggestions.push("🔗 在子类的 `__init__` 中应使用 `super().__init__(...)` 调用父类构造方法以正确初始化继承属性。");
+        }
+        
+        // 风格建议
+        if (code.includes('print(') && !code.includes('f"')) {
+            suggestions.push("💡 建议使用 f-string 格式化输出，例如 `print(f\"剩余电量{charge}%\")` 更加清晰。");
+        }
+        if (code.match(/=\s*[a-z]/) && code.includes('self.')) {
+            // 基本满足
+        }
+        
+        // 拓展练习推荐
+        let extension = "\n📚 **拓展练习建议**：\n";
+        extension += "1. 为 ElectricVehicle 添加一个 `honk()` 方法，在子类中重写为不同的鸣笛声。\n";
+        extension += "2. 增加一个 `Truck` 子类，重写 `drive` 方法（每公里消耗3%电量），并添加属性 `load_capacity`。\n";
+        extension += "3. 实现一个静态方法 `compare_range(vehicle1, vehicle2)`，比较两辆车的续航里程（满电下可行驶距离）。";
+        
+        let summary = suggestions.length === 0 ? "✅ 代码结构良好！符合面向对象设计基本规范。" : suggestions.join('\n');
+        return summary + extension;
+    }
+    
+    // 实验步骤引导Agent
+    function getExperimentGuide() {
+        return `【实验十 继承与多态】关键步骤指引：
+
+🔹 **步骤1**：定义基类 ElectricVehicle
+   - 属性：brand, battery_capacity, charge_level
+   - 方法：__init__, charge, drive(抽象), show_info
+
+🔹 **步骤2**：定义子类 ElectricBike
+   - 继承 ElectricVehicle
+   - 新增属性：has_basket
+   - 重写 drive：每公里耗电1%
+
+🔹 **步骤3**：定义子类 ElectricCar
+   - 继承 ElectricVehicle
+   - 新增属性：seats
+   - 重写 drive：每公里耗电2%
+
+🔹 **步骤4**：定义子类 ElectricScooter
+   - 继承 ElectricVehicle
+   - 新增属性：foldable
+   - 重写 drive：每公里耗电0.5%
+
+🔹 **步骤5**：多态演示
+   - 创建不同类型的对象放入列表
+   - 循环调用 drive 和 show_info
+
+🔹 **注意**：
+   - 使用 super() 调用父类构造方法
+   - 驱动方法需要检查电量是否足够
+   - 保持代码缩进一致
+
+💡 完成上述步骤后，点击【运行代码】和【评分】验证正确性。`;
+    }
+    
+    // 将消息添加到聊天窗口
+    function addAgentMessage(text) {
+        const chatDiv = document.getElementById('chatMessages');
+        const msgDiv = document.createElement('div');
+        msgDiv.className = 'message ai-msg';
+        msgDiv.innerHTML = `<i class="fas fa-robot"></i> ${escapeHtml(text).replace(/\n/g, '<br>')}`;
+        chatDiv.appendChild(msgDiv);
+        chatDiv.scrollTop = chatDiv.scrollHeight;
+    }
+    
+    document.getElementById('analyzeCodeBtn').addEventListener('click', () => {
+        const code = editor.getValue();
+        if (!code.trim()) {
+            addAgentMessage("❌ 代码编辑器为空，请先编写代码。");
+            return;
+        }
+        const analysis = analyzeCodeAgent(code);
+        addAgentMessage("🔍 **代码智能分析Agent**\n" + analysis);
+    });
+    
+    document.getElementById('guideStepBtn').addEventListener('click', () => {
+        const guide = getExperimentGuide();
+        addAgentMessage("📖 **实验步骤引导Agent**\n" + guide);
+    });
+    
+    // 辅助函数
+    function escapeHtml(str) {
+        return str.replace(/[&<>]/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[m]));
+    }
+    
+    // ========== 保留原有对话功能 ==========
+    function getExpertResponse(question) {
+        const q = question.toLowerCase();
+        if (q.includes("继承") || q.includes("子类") || q.includes("父类")) {
+            return "🌳 继承允许子类获得父类的属性和方法。使用 `class Child(Parent):` 语法，通过 `super().__init__()` 调用父类构造。";
+        }
+        if (q.includes("重写") || q.includes("override")) {
+            return "✍️ 方法重写：子类定义与父类同名的方法，将覆盖父类行为。常用来扩展或修改功能。";
+        }
+        if (q.includes("多态") || q.includes("polymorphism")) {
+            return "🎭 多态：同一方法在不同子类中有不同实现。例如 `drive()` 在电动自行车、汽车、滑板车中耗电不同，程序可统一调用。";
+        }
+        if (q.includes("super") || q.includes("父类方法")) {
+            return "🔗 `super()` 用于调用父类的方法，避免硬编码父类名，尤其在多重继承时保证正确的方法解析顺序。";
+        }
+        if (q.includes("电动车") || q.includes("实验十")) {
+            return "⚡ 实验十要求：构建 ElectricVehicle 基类，派生出三种子类，每种子类的 drive 耗电率不同，演示多态。";
+        }
+        return "🤖 我是继承与多态专家，可以帮你理解类层次设计、方法重写、多态优势。请具体描述问题。";
+    }
+    
+    function addToChat(text, isUser) {
+        const chatDiv = document.getElementById('chatMessages');
+        const msgDiv = document.createElement('div');
+        msgDiv.className = `message ${isUser ? 'user-msg' : 'ai-msg'}`;
+        msgDiv.innerHTML = isUser ? `<i class="fas fa-user"></i> ${escapeHtml(text)}` : `<i class="fas fa-robot"></i> ${escapeHtml(text)}`;
+        chatDiv.appendChild(msgDiv);
+        chatDiv.scrollTop = chatDiv.scrollHeight;
+    }
+    function sendChatMessage(text) {
+        if (!text.trim()) return;
+        addToChat(text, true);
+        setTimeout(() => addToChat(getExpertResponse(text), false), 200);
+    }
+    const chatInput = document.getElementById('chatInput');
+    const sendChat = document.getElementById('sendChatBtn');
+    sendChat.addEventListener('click', () => { if(chatInput.value.trim()) sendChatMessage(chatInput.value); chatInput.value=''; });
+    chatInput.addEventListener('keypress', e => { if(e.key === 'Enter') sendChat.click(); });
+    
+    // 语音
+    let chatRecog = null;
+    const chatVoiceBtn = document.getElementById('chatVoiceBtn');
+    if ('webkitSpeechRecognition' in window) {
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        chatRecog = new SpeechRecognition();
+        chatRecog.lang = 'zh-CN';
+        chatRecog.continuous = false;
+        let listeningChat = false;
+        chatVoiceBtn.addEventListener('click', () => {
+            if (listeningChat) return;
+            chatRecog.start();
+            chatVoiceBtn.style.background = "#e67e22";
+            listeningChat = true;
+        });
+        chatRecog.onresult = (e) => {
+            const text = e.results[0][0].transcript;
+            sendChatMessage(text);
+            chatInput.value = '';
+            chatVoiceBtn.style.background = "";
+            listeningChat = false;
+        };
+        chatRecog.onerror = () => { chatVoiceBtn.style.background = ""; listeningChat = false; alert("语音失败"); };
+        chatRecog.onend = () => { if(listeningChat) { chatVoiceBtn.style.background = ""; listeningChat = false; } };
+    } else { chatVoiceBtn.disabled = true; }
+    
+    // 数字人独立对话
+    const digitalMsgDiv = document.getElementById('digitalSpeechMsg');
+    const humanInput = document.getElementById('humanInput');
+    const humanSend = document.getElementById('humanSendBtn');
+    function digitalReply(question) {
+        const ans = getExpertResponse(question);
+        digitalMsgDiv.innerHTML = `“ ${ans} ”`;
+        addToChat(`【数字人交小通提问】${question}`, true);
+        addToChat(ans, false);
+        setTimeout(() => {
+            if (digitalMsgDiv.innerHTML !== "“ 同学好！实验十学习继承与多态，电动交通工具案例，有疑问随时问我~ ”")
+                digitalMsgDiv.innerHTML = "“ 同学好！实验十学习继承与多态，电动交通工具案例，有疑问随时问我~ ”";
+        }, 8000);
+    }
+    humanSend.addEventListener('click', () => {
+        const q = humanInput.value.trim();
+        if (!q) return;
+        digitalReply(q);
+        humanInput.value = '';
+    });
+    let humanRecognition = null;
+    const humanVoiceBtn = document.getElementById('humanVoiceBtn');
+    if ('webkitSpeechRecognition' in window) {
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        humanRecognition = new SpeechRecognition();
+        humanRecognition.lang = 'zh-CN';
+        let listening = false;
+        humanVoiceBtn.addEventListener('click', () => {
+            if (listening) return;
+            humanRecognition.start();
+            humanVoiceBtn.style.background = "#e67e22";
+            listening = true;
+        });
+        humanRecognition.onresult = (e) => {
+            const text = e.results[0][0].transcript;
+            digitalReply(text);
+            humanInput.value = '';
+            humanVoiceBtn.style.background = "";
+            listening = false;
+        };
+        humanRecognition.onerror = () => { humanVoiceBtn.style.background = ""; listening = false; alert("语音失败"); };
+        humanRecognition.onend = () => { if(listening) { humanVoiceBtn.style.background = ""; listening = false; } };
+    } else { humanVoiceBtn.disabled = true; }
+    
+    document.getElementById('greetBtn').addEventListener('click', () => {
+        const greetings = ["🌳 继承可以复用代码，减少重复", "🎭 多态让同一接口有不同表现", "🔌 电动自行车耗电率1%/km，汽车2%/km，滑板车0.5%/km"];
+        const randomIdx = Math.floor(Math.random() * greetings.length);
+        digitalMsgDiv.innerHTML = `“ ${greetings[randomIdx]} ”`;
+        setTimeout(() => digitalMsgDiv.innerHTML = "“ 同学好！实验十学习继承与多态，电动交通工具案例，有疑问随时问我~ ”", 5000);
+    });
+    
+    // 报告保存
+    function getFullReportContent() {
+        const sid = document.getElementById('studentId').value.trim() || "未填学号";
+        const sname = document.getElementById('studentName').value.trim() || "未填姓名";
+        const code = editor.getValue();
+        const now = new Date();
+        const dateStr = now.toLocaleString();
+        const scoreText = (latestScore !== undefined) ? `评分：${latestScore}分 (满分100)\n${latestDetails.replace(/<br>/g, '\n')}` : "未运行评分，请先评分。";
+        const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Python实验十报告_${sid}_${sname}</title><style>body{font-family:Calibri;margin:2cm;}pre{background:#eee;padding:12px;}</style></head><body><h1>计算机技术基础 Python 实验十报告</h1><p>学号：${escapeHtml(sid)}</p><p>姓名：${escapeHtml(sname)}</p><p>提交时间：${dateStr}</p><h2>实验代码</h2><pre>${escapeHtml(code)}</pre><h2>自动评分结果</h2><pre>${escapeHtml(scoreText)}</pre><p>实验小结：掌握继承、方法重写和多态，能构建类层次体系。</p></body></html>`;
+        const text = `Python实验十报告\n学号：${sid}\n姓名：${sname}\n时间：${dateStr}\n\n=====代码=====\n${code}\n\n=====评分=====\n${scoreText}\n\n小结：熟练运用继承与多态。`;
+        return { html, text };
+    }
+    document.getElementById('submitReportBtn').addEventListener('click', () => {
+        const format = document.getElementById('reportFormat').value;
+        let expNum = document.getElementById('expNumber').value;
+        expNum = expNum ? parseInt(expNum) : 10;
+        const sid = document.getElementById('studentId').value.trim();
+        const sname = document.getElementById('studentName').value.trim();
+        if (!sid || !sname) { alert("请填写学号和姓名"); return; }
+        const baseName = `${sid}${sname}${expNum}`;
+        const { html, text } = getFullReportContent();
+        if (format === 'pdf') {
+            const win = window.open();
+            win.document.write(html);
+            win.document.close();
+            win.print();
+            setTimeout(() => alert("请在打印窗口选择「另存为PDF」"), 500);
+        } else if (format === 'txt') {
+            const blob = new Blob([text], {type: 'text/plain;charset=utf-8'});
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = `${baseName}.txt`;
+            link.click();
+            URL.revokeObjectURL(link.href);
+        } else {
+            const blob = new Blob([html], {type: 'application/msword'});
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = `${baseName}.doc`;
+            link.click();
+            URL.revokeObjectURL(link.href);
+            alert("Word报告已下载，若打开提示安全警告请右键属性解除锁定。");
+        }
+    });
+</script>
+</body>
+</html>
